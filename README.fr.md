@@ -54,12 +54,6 @@ Les fils de vidéos courtes sont conçus pour vous faire scroller sans fin. Supp
 - 🔁 **Démarre avec le téléphone** : la protection reprend automatiquement après un redémarrage.
 - 🪶 **Léger** : Kotlin natif, aucune bibliothèque d'interface tierce, build release minifié.
 
-## 📸 Captures d'écran
-
-<p align="center">
-  <img src=".github/assets/screenshots-fr.png" alt="Écran de configuration de Short-Stoper, puis YouTube Shorts, Instagram et Snapchat Spotlight pris en charge" />
-</p>
-
 ## 🚀 Démarrage rapide
 
 1. **[Téléchargez le dernier APK](https://github.com/MarinSillage/Short-Stoper/releases/latest)** et installez-le.
