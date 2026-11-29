@@ -1,35 +1,150 @@
 <div align="center">
-  <img width="120" alt="LOGO SHORT STOPER" src="https://github.com/user-attachments/assets/ed401f49-8e15-4e22-921f-467d3316eac3" />
-  
-  <h1>Short-Stoper 🛑</h1>
-  
-  <p>
-    <strong>L'application Android qui stoppe le scrolling compulsif avant qu'il ne commence.</strong>
-  </p>
 
-  <!-- Badges Visuels -->
-  <img src="https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android Badge" />
-  <img src="https://img.shields.io/badge/Kotlin-B125EA?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin Badge" />
-  <img src="https://img.shields.io/badge/Open_Source-100000?style=for-the-badge&logo=github&logoColor=white" alt="Open Source Badge" />
-  <br><br>
+<img src=".github/assets/logo.svg" width="128" alt="Short-Stoper logo" />
+
+# Short-Stoper
+
+**Keep YouTube, Instagram and Snapchat. Lose the doomscroll.**
+
+Short-Stoper is a free Android app that instantly closes YouTube Shorts, Instagram Reels and Snapchat Spotlight, so you can still use the rest of each app.
+
+**English** · [Français](README.fr.md)
+
+[![Latest release](https://img.shields.io/github/v/release/MarinSillage/Short-Stoper?style=flat-square&color=8B5CF6&label=release)](https://github.com/MarinSillage/Short-Stoper/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MarinSillage/Short-Stoper/total?style=flat-square&color=22D3EE)](https://github.com/MarinSillage/Short-Stoper/releases)
+[![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#-quick-start)
+[![Kotlin](https://img.shields.io/badge/Kotlin-100%25-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](app/src/main/java/com/shortstoper/app)
+[![No internet permission](https://img.shields.io/badge/internet_permission-none-34D399?style=flat-square)](#-privacy)
+[![License: MIT](https://img.shields.io/badge/license-MIT-B8B4C9?style=flat-square)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/MarinSillage/Short-Stoper?style=flat-square&color=FACC15)](https://github.com/MarinSillage/Short-Stoper/stargazers)
+
+<br />
+
+<a href="https://github.com/MarinSillage/Short-Stoper/releases/latest/download/Short-Stoper.apk">
+  <img src="https://img.shields.io/badge/Download_the_APK-8B5CF6?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK" height="44" />
+</a>
+
+<!--
+  DEMO: replace this comment with a short screen recording (GIF or MP4, < 10 MB), e.g.
+  <img src=".github/assets/demo.gif" width="280" alt="Short-Stoper closing a YouTube Short" />
+  Showing the result in the first screen is what makes people star a repo.
+-->
+
 </div>
-
-## 📥 Téléchargement Direct
-
-[**👉 TÉLÉCHARGER LE DERNIER APK ICI**](https://github.com/Marinnnnnnnnn/Short-Stoper/releases/latest)
 
 ---
 
-## ✨ Fonctionnalités
-- **Blocage instantané** : Quitte automatiquement l'écran dès que vous ouvrez YouTube Shorts, Instagram Reels ou Snapchat.
-- **100% Local et Privé** : Pas d'accès internet requis, aucune donnée ne quitte votre téléphone.
-- **Léger** : Tourne en arrière-plan sans vider la batterie.
+## 🤔 Why?
 
-## 🛠️ Comment l'installer (Important)
-Comme l'application n'est pas sur le Play Store et utilise un service d'accessibilité (pour détecter l'écran), Android bloque ce paramètre par défaut. Voici comment l'activer :
+Short-form feeds are built to keep you scrolling. Deleting YouTube or Instagram also means losing tutorials, messages and friends. **Short-Stoper removes only the infinite feed** and leaves everything else working.
 
-1. Téléchargez et installez l'APK depuis le lien ci-dessus.
-2. Allez dans les **Paramètres** de votre téléphone > **Applications** > **Short-Stoper**.
-3. **Débloquer la sécurité :** Appuyez sur les 3 petits points (en haut à droite) et choisissez **"Autoriser les paramètres restreints"**.
-4. **Activer l'application :** Ouvrez Short-Stoper et cliquez sur le bouton pour activer le service d'accessibilité.
-5. 🔋 **Désactiver l'optimisation de batterie (Crucial) :** Pour éviter que le système ne ferme l'application lorsqu'elle est en arrière-plan, allez dans les paramètres de batterie de l'application (Paramètres > Applications > Short-Stoper > Batterie) et sélectionnez **"Non restreint"** ou **"Gérer manuellement"**. Sans cela, le bloqueur finira par s'arrêter.
+| | Short-Stoper | App timers (Digital Wellbeing…) | Uninstalling the app |
+|---|:---:|:---:|:---:|
+| Blocks Shorts / Reels / Spotlight only | ✅ | ❌ blocks the whole app | ❌ blocks the whole app |
+| Keeps regular videos, DMs and stories | ✅ | ⏳ until the timer runs out | ❌ |
+| Works instantly, no time budget to burn | ✅ | ❌ | ✅ |
+| Instagram opens straight on your messages | ✅ | ❌ | ❌ |
+| 100% offline, no account, no ads | ✅ | ✅ | ✅ |
+| Free and open source | ✅ | ❌ | — |
+
+## ✨ Features
+
+- 🛑 **Instant blocking**: YouTube Shorts, Instagram Reels (and the Explore grid) and Snapchat Spotlight close as soon as they open.
+- 💬 **Instagram goes straight to Messages**: the Home feed opens your DMs instead.
+- 🔒 **Private by design**: the app has no internet permission. Nothing is stored and nothing leaves your phone.
+- 🔔 **Self-monitoring**: if Android disables a required permission (after an update or a phone cleaner), you get a notification to fix it in one tap.
+- 🔁 **Starts on boot**: protection resumes automatically after a restart.
+- 🪶 **Lightweight**: native Kotlin, no third-party UI library, minified release build.
+
+## 🚀 Quick start
+
+1. **[Download the latest APK](https://github.com/MarinSillage/Short-Stoper/releases/latest)** and install it.
+2. Open **Settings › Apps › Short-Stoper › ⋮ › Allow restricted settings**.
+3. Open Short-Stoper and turn on the **Accessibility service**.
+4. Set **Battery** to **Unrestricted** so Android doesn't kill the blocker in the background.
+
+That's it. Open a Short to see it close.
+
+<details>
+<summary><b>Why is "Allow restricted settings" needed?</b></summary>
+
+<br />
+
+Android 13+ hides the accessibility toggle for apps installed outside the Play Store. That's a safety feature, not an error. Step 2 unlocks it for Short-Stoper only. If you don't see the ⋮ menu, open the Accessibility toggle once first; the menu appears afterwards.
+
+</details>
+
+<details>
+<summary><b>The blocker stops working after a while</b></summary>
+
+<br />
+
+This is almost always battery optimization. Set **Settings › Apps › Short-Stoper › Battery** to **Unrestricted**. On Xiaomi, Huawei, Oppo and similar phones, also enable **Auto-start** (the app has a button for it). Short-Stoper sends a notification whenever one of these settings is turned off again.
+
+</details>
+
+## ⚙️ How it works
+
+```mermaid
+flowchart LR
+    A[Screen changes in<br/>YouTube / Instagram / Snapchat] --> B{Short-form<br/>screen detected?}
+    B -- No --> C[Do nothing]
+    B -- Yes --> D[Press Back]
+    D --> E{Still on the feed?}
+    E -- Yes, after 3 tries --> F[Go to Home screen]
+    E -- No --> G[✅ You're back where you were]
+```
+
+Short-Stoper uses Android's **accessibility service** to read the *structure* of the screen (UI identifiers, element types, selected tab), not its content. Each app has its own detector:
+
+| App | What gets blocked | Detector |
+|---|---|---|
+| YouTube | Shorts player | [`YouTubeShortsDetector.kt`](app/src/main/java/com/shortstoper/app/detection/YouTubeShortsDetector.kt) |
+| Instagram | Reels tab · full-screen Reels · Explore grid · Home feed → Messages | [`InstagramReelsDetector.kt`](app/src/main/java/com/shortstoper/app/detection/InstagramReelsDetector.kt) |
+| Snapchat | Spotlight | [`SnapchatSpotlightDetector.kt`](app/src/main/java/com/shortstoper/app/detection/SnapchatSpotlightDetector.kt) |
+
+<details>
+<summary><b>Instagram: what exactly happens on the Home tab?</b></summary>
+
+<br />
+
+As soon as the Instagram Home feed is displayed (at launch or when you tap Home), Short-Stoper opens **Messages**. It retries as long as the feed stays on screen, even while you scroll. If Instagram ignores accessibility clicks, it sends a direct tap on the Messages tab. Only the Home and Messages navigation tabs are checked; message contents are never read. Full-screen Reels stay blocked.
+
+</details>
+
+## 🔒 Privacy
+
+- **No `INTERNET` permission** in the [manifest](app/src/main/AndroidManifest.xml): the app physically can't send data anywhere.
+- No account, no analytics, no ads.
+- Screen information is processed in real time, on the device, and never saved.
+- The whole source code is here, so you can check it yourself.
+
+## 🛠️ Build from source
+
+```bash
+git clone https://github.com/MarinSillage/Short-Stoper.git
+cd Short-Stoper
+./gradlew assembleDebug   # APK in app/build/outputs/apk/debug/
+```
+
+Requires JDK 17 and the Android SDK (or just open the folder in Android Studio).
+
+## 🤝 Contributing
+
+Shorts, Reels and Spotlight change their layout regularly, and a detector can break after an app update. Help is welcome:
+
+- 🐛 **Something isn't blocked anymore?** [Open an issue](https://github.com/MarinSillage/Short-Stoper/issues/new) with the app, its version and your phone model.
+- 💡 **Want another app supported** (TikTok, Facebook Reels…)? Open an issue to discuss it.
+- 🔧 **Pull requests** are welcome: each app has its own small detector in [`detection/`](app/src/main/java/com/shortstoper/app/detection).
+
+If Short-Stoper gave you some time back, **a ⭐ helps other people find it.**
+
+## 📄 License
+
+[MIT](LICENSE): free to use, modify and share.
+
+## 📈 Star history
+
+<a href="https://star-history.com/#MarinSillage/Short-Stoper&Date">
+  <img src="https://api.star-history.com/svg?repos=MarinSillage/Short-Stoper&type=Date" alt="Star history chart" width="600" />
+</a>
