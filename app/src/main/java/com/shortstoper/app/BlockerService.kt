@@ -52,6 +52,9 @@ class BlockerService : AccessibilityService() {
         /** Logcat tag used by debug-only diagnostics. */
         private const val TAG = "ShortStoper"
 
+        /** Delay of the extra permission check scheduled when the service unbinds. */
+        private const val UNBIND_RECHECK_DELAY_MS = 3_000L
+
         /**
          * Shared-preferences file and key for the in-app protection master
          * switch. [MainActivity] writes the flag when the user flips the toggle;
@@ -634,9 +637,27 @@ class BlockerService : AccessibilityService() {
             promoteToForeground()
         }
 
+        // Re-arm the background permission check (alarms are wiped when the
+        // app is force-stopped) and clear a stale "accessibility disabled" alert.
+        PermissionWatchdog.schedule(this)
+        PermissionWatchdog.runCheck(this, force = false)
+
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "service connected")
         }
+    }
+
+    /**
+     * Called when Android disconnects the accessibility service: the user or
+     * the system turned it off, so blocking has just stopped. Alert right away
+     * instead of waiting for the next periodic check. The setting may not be
+     * updated yet at this exact moment, and the process is often killed right
+     * after, so a short alarm re-checks independently of this process.
+     */
+    override fun onUnbind(intent: Intent?): Boolean {
+        PermissionWatchdog.runCheck(this, force = false)
+        PermissionWatchdog.scheduleSoonCheck(this, UNBIND_RECHECK_DELAY_MS)
+        return super.onUnbind(intent)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

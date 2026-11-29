@@ -4,7 +4,7 @@
     <string name="accessibility_service_description">Recognizes and closes short-form content using screen structure and accessible labels. When Instagram Home is selected, it opens Direct messages. Screen information is processed locally and never saved or sent.</string>
 
     <string name="title_free_your_mind">Free Your Mind</string>
-    <string name="subtitle">Take back control of Shorts, Reels and Spotlight that steal your time — automatically, without effort.</string>
+    <string name="subtitle">Take back control of Shorts, Reels and Spotlight that steal your time.</string>
     <string name="section_permissions">Permissions</string>
 
     <string name="btn_restricted_settings">Restricted settings</string>
