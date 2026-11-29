@@ -54,6 +54,12 @@ Short-form feeds are built to keep you scrolling. Deleting YouTube or Instagram 
 - 🔁 **Starts on boot**: protection resumes automatically after a restart.
 - 🪶 **Lightweight**: native Kotlin, no third-party UI library, minified release build.
 
+## 📸 Screenshots
+
+<p align="center">
+  <img src=".github/assets/screenshots.png" alt="Short-Stoper setup screen, then YouTube Shorts, Instagram and Snapchat Spotlight being handled" />
+</p>
+
 ## 🚀 Quick start
 
 1. **[Download the latest APK](https://github.com/MarinSillage/Short-Stoper/releases/latest)** and install it.

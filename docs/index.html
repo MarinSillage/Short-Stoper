@@ -3,20 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Short Stoper — Free Your Mind</title>
-    <meta name="description" content="Short Stoper bloque automatiquement les Shorts, Reels et Spotlight pour reprendre le contrôle de ton temps.">
+    <title>Short-Stoper — Bloque les Shorts, Reels et Spotlight sur Android</title>
+    <meta name="description" content="App Android gratuite et open source qui ferme automatiquement les YouTube Shorts, les Reels Instagram et Snapchat Spotlight. 100 % hors ligne, sans compte, sans pub.">
+    <meta name="theme-color" content="#14121F">
+    <link rel="canonical" href="https://marinsillage.github.io/Short-Stoper/">
     <link rel="icon" type="image/svg+xml" href="logo.svg">
+
+    <!-- Aperçu lors d'un partage (X, Reddit, LinkedIn, WhatsApp…) -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://marinsillage.github.io/Short-Stoper/">
+    <meta property="og:title" content="Short-Stoper — Garde tes apps, oublie le scroll infini">
+    <meta property="og:description" content="Ferme automatiquement les YouTube Shorts, Reels Instagram et Snapchat Spotlight. Gratuit, open source, 100 % hors ligne.">
+    <meta property="og:image" content="https://marinsillage.github.io/Short-Stoper/assets/social-preview.png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://marinsillage.github.io/Short-Stoper/assets/social-preview.png">
+
     <style>
         :root {
             --bg: #14121F;
             --surface: #1E1B2E;
+            --surface-2: #252139;
             --stroke: #2C2840;
             --violet: #8B5CF6;
             --cyan: #22D3EE;
             --success: #34D399;
+            --danger: #F87171;
             --text: #FFFFFF;
             --text-2: #B8B4C9;
             --text-3: #7A7690;
+            --radius: 18px;
         }
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html { scroll-behavior: smooth; }
@@ -27,210 +44,402 @@
             line-height: 1.6;
             -webkit-font-smoothing: antialiased;
         }
-        .wrap { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+        a { color: inherit; }
+        .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+        .gradient-text {
+            background: linear-gradient(90deg, var(--violet), var(--cyan));
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+        }
+
+        /* Navigation */
+        nav {
+            position: sticky; top: 0; z-index: 10;
+            background: rgba(20, 18, 31, 0.82);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--stroke);
+        }
+        nav .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+        .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; text-decoration: none; font-size: 1.05rem; }
+        .brand img { width: 32px; height: 32px; border-radius: 8px; }
+        .nav-links { display: flex; gap: 22px; margin-left: auto; }
+        .nav-links a { color: var(--text-2); text-decoration: none; font-size: 0.95rem; }
+        .nav-links a:hover { color: var(--text); }
+        .star-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            border: 1px solid var(--stroke); background: var(--surface);
+            border-radius: 999px; padding: 6px 14px; text-decoration: none;
+            font-size: 0.9rem; font-weight: 600; transition: border-color .15s;
+        }
+        .star-btn:hover { border-color: var(--violet); }
+        .star-count { color: var(--text-2); font-weight: 500; }
+        @media (max-width: 720px) { .nav-links { display: none; } .star-btn { margin-left: auto; } }
 
         /* Hero */
         .hero {
-            text-align: center;
-            padding: 72px 0 48px;
-            background:
-                radial-gradient(900px 420px at 50% -10%, rgba(139,92,246,0.22), transparent 70%),
-                var(--bg);
+            padding: 72px 0 64px;
+            background: radial-gradient(900px 520px at 70% 0%, rgba(139,92,246,0.22), transparent 70%), var(--bg);
         }
-        .logo {
-            width: 112px; height: 112px;
-            border-radius: 26px;
-            box-shadow: 0 18px 45px rgba(0,0,0,0.5), 0 0 0 1px var(--stroke);
+        .hero .wrap { display: grid; gap: 48px; align-items: center; grid-template-columns: 1fr; }
+        @media (min-width: 900px) { .hero .wrap { grid-template-columns: 1.15fr 0.85fr; } }
+        .pill {
+            display: inline-flex; align-items: center; gap: 8px;
+            border: 1px solid var(--stroke); background: var(--surface);
+            border-radius: 999px; padding: 5px 14px; font-size: 0.85rem; color: var(--text-2);
         }
-        .gradient-text {
-            background: linear-gradient(90deg, var(--violet), var(--cyan));
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
+        .pill b { color: var(--success); }
         h1 {
-            font-size: clamp(2.6rem, 7vw, 4rem);
-            letter-spacing: -1.5px;
-            margin: 22px 0 8px;
+            font-size: clamp(2.4rem, 5.4vw, 3.7rem);
+            line-height: 1.08; letter-spacing: -1.5px; margin: 20px 0 18px;
         }
-        .tagline {
-            font-size: 1.15rem;
-            color: var(--text-2);
-            max-width: 540px;
-            margin: 0 auto 36px;
+        .tagline { font-size: 1.15rem; color: var(--text-2); max-width: 540px; margin-bottom: 30px; }
+        .cta { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+        .btn {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 15px 30px; border-radius: 999px; font-weight: 700; font-size: 1.05rem;
+            text-decoration: none; transition: transform .15s, box-shadow .15s, border-color .15s;
         }
-
-        .download-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
+        .btn-primary {
             background: linear-gradient(90deg, var(--violet), var(--cyan));
-            color: #fff;
-            padding: 16px 36px;
-            font-size: 1.15rem;
-            font-weight: 700;
-            text-decoration: none;
-            border-radius: 50px;
             box-shadow: 0 10px 30px rgba(139,92,246,0.45);
-            transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
         }
-        .download-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 40px rgba(34,211,238,0.45); filter: brightness(1.06); }
-        .alt-link {
-            display: inline-block;
-            margin-top: 16px;
-            color: var(--text-3);
-            font-size: 0.9rem;
-            text-decoration: none;
-            border-bottom: 1px solid transparent;
-            transition: color 0.15s, border-color 0.15s;
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 40px rgba(34,211,238,0.45); }
+        .btn-ghost { border: 1px solid var(--stroke); background: var(--surface); }
+        .btn-ghost:hover { border-color: var(--violet); }
+        .trust { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 26px; color: var(--text-2); font-size: 0.93rem; }
+        .trust span::before { content: "✓ "; color: var(--success); font-weight: 700; }
+        .small { margin-top: 14px; color: var(--text-3); font-size: 0.85rem; }
+
+        .phone {
+            justify-self: center; width: min(320px, 82vw);
+            border-radius: 40px; padding: 10px; background: #0b0a12;
+            box-shadow: 0 0 0 2px var(--stroke), 0 30px 80px rgba(0,0,0,0.6), 0 0 90px rgba(139,92,246,0.25);
         }
-        .alt-link:hover { color: var(--cyan); border-color: var(--cyan); }
-        .platforms {
-            margin-top: 18px;
-            color: var(--text-3);
-            font-size: 0.9rem;
-        }
+        .phone img { width: 100%; display: block; border-radius: 31px; }
+
+        /* Stats */
+        .stats { border-top: 1px solid var(--stroke); border-bottom: 1px solid var(--stroke); background: var(--surface); }
+        .stats .wrap { display: grid; grid-template-columns: repeat(2, 1fr); }
+        @media (min-width: 720px) { .stats .wrap { grid-template-columns: repeat(4, 1fr); } }
+        .stat { padding: 26px 12px; text-align: center; }
+        .stat b { display: block; font-size: 1.9rem; letter-spacing: -0.5px; }
+        .stat span { color: var(--text-2); font-size: 0.9rem; }
 
         /* Sections */
-        section { padding: 56px 0; }
-        .section-title {
-            font-size: 1.7rem;
-            letter-spacing: -0.5px;
-            margin-bottom: 28px;
-            text-align: center;
-        }
+        section { padding: 80px 0; }
+        .eyebrow { text-align: center; color: var(--cyan); font-weight: 700; font-size: 0.85rem; letter-spacing: 1.5px; text-transform: uppercase; }
+        .section-title { font-size: clamp(1.7rem, 3.4vw, 2.3rem); letter-spacing: -0.8px; text-align: center; margin: 8px 0 12px; }
+        .section-sub { text-align: center; color: var(--text-2); max-width: 600px; margin: 0 auto 40px; }
 
-        .steps { display: grid; gap: 16px; grid-template-columns: 1fr; }
-        @media (min-width: 640px) { .steps { grid-template-columns: repeat(3, 1fr); } }
-        .step, .card {
-            background: var(--surface);
-            border: 1px solid var(--stroke);
-            border-radius: 16px;
-            padding: 22px;
+        .shots { overflow-x: auto; border-radius: var(--radius); }
+        .shots img { width: 100%; min-width: 760px; border-radius: var(--radius); border: 1px solid var(--stroke); display: block; }
+
+        .steps, .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+        @media (min-width: 720px) { .steps { grid-template-columns: repeat(3, 1fr); } .grid { grid-template-columns: repeat(2, 1fr); } }
+        .card {
+            background: var(--surface); border: 1px solid var(--stroke);
+            border-radius: var(--radius); padding: 24px;
         }
-        .step .num {
+        .card h3 { margin-bottom: 8px; font-size: 1.08rem; }
+        .card p { color: var(--text-2); font-size: 0.96rem; }
+        .num {
             display: inline-flex; align-items: center; justify-content: center;
-            width: 30px; height: 30px; border-radius: 50%;
-            background: linear-gradient(135deg, var(--violet), var(--cyan));
-            font-weight: 700; font-size: 0.95rem; margin-bottom: 12px;
+            width: 32px; height: 32px; border-radius: 50%; margin-bottom: 14px;
+            background: linear-gradient(135deg, var(--violet), var(--cyan)); font-weight: 800;
         }
-        .step h3, .card h3 { margin-bottom: 8px; font-size: 1.05rem; }
-        .step p, .card p { color: var(--text-2); font-size: 0.95rem; }
+        .emoji { font-size: 1.5rem; display: block; margin-bottom: 10px; }
 
-        .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
-        @media (min-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } }
-        .card h3 .emoji { margin-right: 6px; }
-        .card strong { color: var(--text); }
+        /* Comparison */
+        .table-wrap { overflow-x: auto; border: 1px solid var(--stroke); border-radius: var(--radius); }
+        table { width: 100%; border-collapse: collapse; min-width: 620px; }
+        th, td { padding: 15px 18px; text-align: center; border-bottom: 1px solid var(--stroke); }
+        th:first-child, td:first-child { text-align: left; color: var(--text-2); }
+        thead th { background: var(--surface); font-size: 0.95rem; }
+        thead th.us { color: var(--cyan); }
+        tbody tr:last-child td { border-bottom: none; }
+        td.us { background: rgba(139,92,246,0.08); }
+        .yes { color: var(--success); font-weight: 700; }
+        .no { color: var(--danger); font-weight: 700; }
+        .meh { color: var(--text-3); }
 
-        .install { background: var(--surface); border: 1px solid var(--stroke); border-radius: 20px; padding: 30px; }
+        /* Install */
         .install ol { padding-left: 22px; color: var(--text-2); }
-        .install li { margin-bottom: 12px; }
+        .install li { margin-bottom: 14px; padding-left: 4px; }
         .install li::marker { color: var(--cyan); font-weight: 700; }
-        .install code {
-            background: #14121F; border: 1px solid var(--stroke);
-            border-radius: 6px; padding: 2px 7px; font-size: 0.88rem; color: var(--cyan);
+        .install strong { color: var(--text); }
+        code {
+            background: var(--bg); border: 1px solid var(--stroke); border-radius: 6px;
+            padding: 2px 7px; font-size: 0.88rem; color: var(--cyan);
         }
+
+        /* Feedback */
+        .feedback {
+            text-align: center; padding: 44px 28px;
+            background: radial-gradient(600px 260px at 50% 0%, rgba(34,211,238,0.12), transparent 70%), var(--surface);
+        }
+        .feedback p { color: var(--text-2); max-width: 560px; margin: 0 auto 26px; }
+        .feedback .cta { justify-content: center; }
+
+        /* FAQ */
+        .faq { max-width: 760px; margin: 0 auto; display: grid; gap: 12px; }
+        details { background: var(--surface); border: 1px solid var(--stroke); border-radius: 14px; padding: 4px 20px; }
+        details[open] { border-color: #3a3456; }
+        summary { cursor: pointer; padding: 16px 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+        summary::-webkit-details-marker { display: none; }
+        summary::after { content: "+"; color: var(--cyan); font-size: 1.3rem; line-height: 1; }
+        details[open] summary::after { content: "−"; }
+        details p { color: var(--text-2); padding: 0 0 18px; }
+
+        /* Final CTA */
+        .final { text-align: center; }
+        .final img { width: 84px; height: 84px; border-radius: 20px; margin-bottom: 18px; }
+        .final .cta { justify-content: center; }
 
         footer {
-            border-top: 1px solid var(--stroke);
-            padding: 36px 0 48px;
-            text-align: center;
-            color: var(--text-3);
-            font-size: 0.9rem;
+            border-top: 1px solid var(--stroke); padding: 32px 0 44px;
+            text-align: center; color: var(--text-3); font-size: 0.9rem;
         }
         footer a { color: var(--cyan); text-decoration: none; }
         footer a:hover { text-decoration: underline; }
+        footer p + p { margin-top: 6px; }
     </style>
 </head>
 <body>
 
-    <header class="hero">
-        <div class="wrap">
-            <img src="logo.svg" alt="Logo Short Stoper" class="logo">
-            <h1><span class="gradient-text">Free Your Mind</span></h1>
+<nav>
+    <div class="wrap">
+        <a class="brand" href="#"><img src="logo.svg" alt="">Short-Stoper</a>
+        <div class="nav-links">
+            <a href="#demo">Démo</a>
+            <a href="#fonctionnement">Fonctionnement</a>
+            <a href="#installation">Installation</a>
+            <a href="#faq">FAQ</a>
+        </div>
+        <a class="star-btn" href="https://github.com/MarinSillage/Short-Stoper" aria-label="Mettre une étoile sur GitHub">
+            ⭐ Star <span class="star-count" id="star-count"></span>
+        </a>
+    </div>
+</nav>
+
+<header class="hero" id="demo">
+    <div class="wrap">
+        <div>
+            <span class="pill"><b>●</b> Gratuit · Open source · Android 7.0+</span>
+            <h1>Garde tes apps.<br><span class="gradient-text">Oublie le scroll infini.</span></h1>
             <p class="tagline">
-                Reprends le contrôle sur les shorts, reels et spotlight qui te volent ton temps —
-                automatiquement, sans effort.
+                Short-Stoper ferme automatiquement les <strong>YouTube Shorts</strong>, les <strong>Reels Instagram</strong>
+                et <strong>Snapchat Spotlight</strong> dès qu'ils s'ouvrent. Tu gardes les vidéos normales, tes messages et tes amis.
             </p>
-            <a class="download-btn" href="https://github.com/MarinSillage/Short-Stoper/releases/latest/download/Short-Stoper.apk">
-                ⬇️ Télécharger l'APK
-            </a>
-            <br>
-            <a class="alt-link" href="https://github.com/MarinSillage/Short-Stoper/releases/latest">
-                Voir la dernière version sur GitHub
-            </a>
-            <p class="platforms">Compatible Android 7.0 et + (min API 24) — YouTube · Instagram · Snapchat</p>
+            <div class="cta">
+                <a class="btn btn-primary" href="https://github.com/MarinSillage/Short-Stoper/releases/latest/download/Short-Stoper.apk">⬇ Télécharger l'APK</a>
+                <a class="btn btn-ghost" href="#installation">Comment l'installer</a>
+            </div>
+            <div class="trust">
+                <span>100 % hors ligne</span><span>Sans compte</span><span>Sans pub</span><span>Code source public</span>
+            </div>
+            <p class="small" id="version-line">Dernière version disponible sur <a href="https://github.com/MarinSillage/Short-Stoper/releases/latest">GitHub</a></p>
         </div>
-    </header>
+        <div class="phone">
+            <img src="assets/demo.gif" alt="Démo : Short-Stoper ferme un YouTube Short, un Reel Instagram et Snapchat Spotlight" width="360" height="826">
+        </div>
+    </div>
+</header>
 
-    <section>
-        <div class="wrap">
-            <h2 class="section-title">Comment ça marche</h2>
-            <div class="steps">
-                <div class="step">
-                    <span class="num">1</span>
-                    <h3>Installe l'app</h3>
-                    <p>Télécharge l'APK et installe-le. C'est gratuit, open source et sans aucune publicité.</p>
-                </div>
-                <div class="step">
-                    <span class="num">2</span>
-                    <h3>Active l'accessibilité</h3>
-                    <p>L'app te guide vers les réglages Android. Une seule autorisation à activer, rien d'autre.</p>
-                </div>
-                <div class="step">
-                    <span class="num">3</span>
-                    <h3>Tu es protégé</h3>
-                    <p>Ouvre Shorts, Reels ou Spotlight : l'app te renvoie immédiatement vers le contenu normal.</p>
-                </div>
+<div class="stats">
+    <div class="wrap">
+        <div class="stat"><b class="gradient-text">&lt; 1 s</b><span>pour fermer un Short</span></div>
+        <div class="stat"><b class="gradient-text">3 apps</b><span>YouTube · Instagram · Snapchat</span></div>
+        <div class="stat"><b class="gradient-text">0 octet</b><span>envoyé sur internet</span></div>
+        <div class="stat"><b class="gradient-text">0 €</b><span>gratuit, pour toujours</span></div>
+    </div>
+</div>
+
+<section>
+    <div class="wrap">
+        <p class="eyebrow">En images</p>
+        <h2 class="section-title">Ce que tu vois sur ton téléphone</h2>
+        <p class="section-sub">Une seule configuration, puis l'app travaille en silence en arrière-plan.</p>
+        <div class="shots">
+            <img src="assets/screenshots.png" alt="Écran de configuration de Short-Stoper, puis YouTube Shorts, Instagram et Snapchat Spotlight pris en charge" loading="lazy" width="1600" height="900">
+        </div>
+    </div>
+</section>
+
+<section id="fonctionnement">
+    <div class="wrap">
+        <p class="eyebrow">Fonctionnement</p>
+        <h2 class="section-title">Trois étapes, et c'est réglé</h2>
+        <p class="section-sub">Pas de minuteur à surveiller, pas de quota à épuiser : le fil infini disparaît, le reste fonctionne.</p>
+        <div class="steps">
+            <div class="card">
+                <span class="num">1</span>
+                <h3>Installe l'app</h3>
+                <p>Télécharge l'APK et installe-le. Gratuit, open source, sans publicité.</p>
+            </div>
+            <div class="card">
+                <span class="num">2</span>
+                <h3>Active la protection</h3>
+                <p>L'app te guide vers les réglages Android à activer, avec une coche verte pour chaque étape terminée.</p>
+            </div>
+            <div class="card">
+                <span class="num">3</span>
+                <h3>Utilise tes apps normalement</h3>
+                <p>Un Short, un Reel ou Spotlight s'ouvre ? Il est fermé en moins d'une seconde. Instagram s'ouvre directement sur tes messages.</p>
             </div>
         </div>
-    </section>
+    </div>
+</section>
 
-    <section>
-        <div class="wrap">
-            <h2 class="section-title">Pourquoi Short Stoper</h2>
-            <div class="grid">
-                <div class="card">
-                    <h3><span class="emoji">⚡</span>Blocage instantané</h3>
-                    <p>Dès qu'un écran de contenu vertical est détecté, l'app déclenche le retour en arrière automatiquement. Tu ne restes jamais plus d'une seconde dans la boucle.</p>
-                </div>
-                <div class="card">
-                    <h3><span class="emoji">🔒</span>100% local et privé</h3>
-                    <p><strong>Aucune connexion internet.</strong> L'analyse de l'écran se fait entièrement sur ton téléphone. Rien n'est collecté, rien n'est envoyé nulle part.</p>
-                </div>
-                <div class="card">
-                    <h3><span class="emoji">🧩</span>Extensible</h3>
-                    <p>YouTube, Instagram et Snapchat sont gérés par des détecteurs isolés. Un nouveau réseau peut être ajouté sans toucher au reste de l'app.</p>
-                </div>
-                <div class="card">
-                    <h3><span class="emoji">🌱</span>Léger et économe</h3>
-                    <p>Pas de bibliothèque lourde, pas de compte à créer. L'app tourne discrètement en arrière-plan avec une consommation minimale.</p>
-                </div>
+<section>
+    <div class="wrap">
+        <p class="eyebrow">Comparatif</p>
+        <h2 class="section-title">Pourquoi pas un minuteur, ou désinstaller ?</h2>
+        <p class="section-sub">Les autres solutions bloquent toute l'app. Short-Stoper ne retire que le fil infini.</p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th></th><th class="us">Short-Stoper</th><th>Minuteurs d'apps</th><th>Désinstaller l'app</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Bloque seulement Shorts / Reels / Spotlight</td><td class="us yes">✓</td><td class="no">✗ toute l'app</td><td class="no">✗ toute l'app</td></tr>
+                    <tr><td>Garde les vidéos normales, DM et stories</td><td class="us yes">✓</td><td class="meh">jusqu'à la fin du minuteur</td><td class="no">✗</td></tr>
+                    <tr><td>Effet immédiat, sans quota à épuiser</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td></tr>
+                    <tr><td>Instagram s'ouvre sur tes messages</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td></tr>
+                    <tr><td>Gratuit et open source</td><td class="us yes">✓</td><td class="no">✗</td><td class="meh">—</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="wrap">
+        <p class="eyebrow">Points forts</p>
+        <h2 class="section-title">Pensé pour ne pas te gêner</h2>
+        <div class="grid" style="margin-top: 36px;">
+            <div class="card">
+                <span class="emoji">🔒</span>
+                <h3>100 % local et privé</h3>
+                <p>L'app n'a <strong>pas la permission d'accès à internet</strong>. Elle lit la structure de l'écran sur ton téléphone, jamais le contenu de tes messages, et n'enregistre rien.</p>
+            </div>
+            <div class="card">
+                <span class="emoji">🔔</span>
+                <h3>Elle se surveille toute seule</h3>
+                <p>Si Android désactive une autorisation (mise à jour, nettoyeur…), tu reçois une notification en quelques secondes pour la remettre.</p>
+            </div>
+            <div class="card">
+                <span class="emoji">🔁</span>
+                <h3>Démarre avec le téléphone</h3>
+                <p>Après un redémarrage, la protection reprend automatiquement. Tu n'as rien à relancer.</p>
+            </div>
+            <div class="card">
+                <span class="emoji">🪶</span>
+                <h3>Légère</h3>
+                <p>Moins de 100 Ko, du Kotlin natif, aucune bibliothèque lourde. Un interrupteur dans l'app permet de la mettre en pause.</p>
             </div>
         </div>
-    </section>
+    </div>
+</section>
 
-    <section>
-        <div class="wrap">
-            <h2 class="section-title">Guide d'installation</h2>
-            <div class="install">
-                <ol>
-                    <li>Télécharge le fichier <strong>Short-Stoper.apk</strong> via le bouton ci-dessus.</li>
-                    <li>Ouvre le fichier et autorise l'installation depuis une source inconnue si Android te le demande.</li>
-                    <li>Lance l'app et appuie sur <strong>« Activer l'accessibilité »</strong>, puis active <strong>Short Stoper</strong> dans la liste.</li>
-                    <li>Accepte la permission de notification (elle garde le service actif en arrière-plan).</li>
-                    <li>Sur certains téléphones (Xiaomi, Huawei…), mets la batterie sur <code>Aucune restriction</code> et active le <code>démarrage automatique</code> pour que le blocage ne s'arrête jamais.</li>
-                </ol>
+<section id="installation">
+    <div class="wrap">
+        <p class="eyebrow">Installation</p>
+        <h2 class="section-title">Installer en 2 minutes</h2>
+        <p class="section-sub">L'app n'est pas sur le Play Store : Android demande donc une étape de plus pour l'accessibilité.</p>
+        <div class="card install">
+            <ol>
+                <li>Télécharge <strong>Short-Stoper.apk</strong> et ouvre-le. Autorise l'installation depuis cette source si Android le demande.</li>
+                <li>Va dans <strong>Paramètres › Applications › Short-Stoper › ⋮ › Autoriser les paramètres restreints</strong> (Android 13 et plus).</li>
+                <li>Ouvre Short-Stoper et active le <strong>service d'accessibilité</strong> : la confirmation peut prendre une dizaine de secondes.</li>
+                <li>Règle la <strong>Batterie</strong> sur <code>Non restreinte</code>. Sur Xiaomi, Huawei, Oppo…, active aussi le <code>Démarrage automatique</code>.</li>
+                <li>Autorise les <strong>notifications</strong>, pour être prévenu si un réglage saute.</li>
+            </ol>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="wrap">
+        <div class="card feedback">
+            <span class="emoji">💬</span>
+            <h2 class="section-title" style="margin-top:0">Tu l'utilises ? Ton avis compte</h2>
+            <p>Short-Stoper vient de sortir : les premiers retours façonnent la suite. Raconte ce que ça a changé pour toi, ou ce qui manque.</p>
+            <div class="cta">
+                <a class="btn btn-primary" href="https://github.com/MarinSillage/Short-Stoper/issues/new?template=feedback.md">Laisser un avis</a>
+                <a class="btn btn-ghost" href="https://github.com/MarinSillage/Short-Stoper/issues/new?template=bug_report.md">Signaler un problème</a>
             </div>
         </div>
-    </section>
+    </div>
+</section>
 
-    <footer>
-        <div class="wrap">
-            <p>Open source &amp; gratuit — créé pour lutter contre le doomscrolling.</p>
-            <p><a href="https://github.com/MarinSillage/Short-Stoper">Voir le code source sur GitHub</a></p>
+<section id="faq">
+    <div class="wrap">
+        <p class="eyebrow">FAQ</p>
+        <h2 class="section-title">Questions fréquentes</h2>
+        <div class="faq" style="margin-top: 36px;">
+            <details>
+                <summary>L'app lit-elle mes messages ?</summary>
+                <p>Non. Elle regarde uniquement la structure de l'écran (identifiants des boutons, onglet sélectionné) pour reconnaître un lecteur de vidéos courtes. Pour Instagram, elle vérifie seulement quels onglets sont affichés. Et sans permission internet, elle ne pourrait de toute façon rien envoyer.</p>
+            </details>
+            <details>
+                <summary>Pourquoi le service d'accessibilité ?</summary>
+                <p>C'est le seul moyen sur Android de savoir quel écran est affiché dans une autre app et d'appuyer sur « Retour » à ta place. Les applications de bien-être numérique utilisent le même mécanisme.</p>
+            </details>
+            <details>
+                <summary>Pourquoi ce n'est pas sur le Play Store ?</summary>
+                <p>Google encadre très strictement les apps qui utilisent l'accessibilité. L'APK est publié directement sur GitHub, avec tout le code source, pour que chacun puisse vérifier ce qu'il fait.</p>
+            </details>
+            <details>
+                <summary>Le blocage s'arrête au bout d'un moment, que faire ?</summary>
+                <p>C'est presque toujours l'optimisation de batterie. Mets la batterie de Short-Stoper sur « Non restreinte » et, sur Xiaomi / Huawei / Oppo, active le démarrage automatique. L'app t'envoie une notification dès qu'un de ces réglages est désactivé.</p>
+            </details>
+            <details>
+                <summary>Je peux le désactiver temporairement ?</summary>
+                <p>Oui, l'interrupteur « Protection » dans l'app met le blocage en pause sans rien désinstaller.</p>
+            </details>
+            <details>
+                <summary>Et TikTok, Facebook Reels… ?</summary>
+                <p>Pas encore. Chaque app a son propre petit détecteur, donc en ajouter une est simple : <a href="https://github.com/MarinSillage/Short-Stoper/issues/new">ouvre une demande sur GitHub</a> pour voter pour la prochaine.</p>
+            </details>
         </div>
-    </footer>
+    </div>
+</section>
 
+<section class="final">
+    <div class="wrap">
+        <img src="logo.svg" alt="Logo Short-Stoper">
+        <h2 class="section-title">Reprends ton temps.</h2>
+        <p class="section-sub">Gratuit, open source, et prêt en deux minutes.</p>
+        <div class="cta">
+            <a class="btn btn-primary" href="https://github.com/MarinSillage/Short-Stoper/releases/latest/download/Short-Stoper.apk">⬇ Télécharger l'APK</a>
+            <a class="btn btn-ghost" href="https://github.com/MarinSillage/Short-Stoper">⭐ Mettre une étoile sur GitHub</a>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <div class="wrap">
+        <p>Open source sous licence MIT — créé pour lutter contre le doomscrolling.</p>
+        <p><a href="https://github.com/MarinSillage/Short-Stoper">Code source</a> · <a href="https://github.com/MarinSillage/Short-Stoper/releases">Versions</a> · <a href="https://github.com/MarinSillage/Short-Stoper/issues">Signaler un problème</a></p>
+    </div>
+</footer>
+
+<script>
+    // Real numbers from GitHub (star count, latest version). Fails silently offline.
+    fetch("https://api.github.com/repos/MarinSillage/Short-Stoper")
+        .then(r => r.ok ? r.json() : null)
+        .then(d => { if (d && typeof d.stargazers_count === "number") document.getElementById("star-count").textContent = d.stargazers_count; })
+        .catch(() => {});
+    fetch("https://api.github.com/repos/MarinSillage/Short-Stoper/releases/latest")
+        .then(r => r.ok ? r.json() : null)
+        .then(d => {
+            if (!d || !d.tag_name) return;
+            const line = document.getElementById("version-line");
+            const link = document.createElement("a");
+            link.href = "https://github.com/MarinSillage/Short-Stoper/releases/latest";
+            link.textContent = "notes de version";
+            line.replaceChildren("Version " + d.tag_name.replace(/[^\w.]/g, "") + " · ", link);
+        })
+        .catch(() => {});
+</script>
 </body>
 </html>
