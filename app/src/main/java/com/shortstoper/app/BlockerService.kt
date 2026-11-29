@@ -242,6 +242,20 @@ class BlockerService : AccessibilityService() {
             return
         }
 
+        // Apps keep sending events from the background (e.g. YouTube while
+        // Instagram is in front). Only judge the window of the app the event
+        // came from: running one app's detector on another app's tree is
+        // wasted work and could misread that tree.
+        val windowPackage = try {
+            root.packageName?.toString()
+        } catch (_: Exception) {
+            null
+        }
+        if (windowPackage != packageName) {
+            recycleNodeSafely(root)
+            return
+        }
+
         // The detector is responsible for recycling root (guaranteed via
         // try/finally inside every detector).
         val isShortForm = try {
@@ -250,10 +264,18 @@ class BlockerService : AccessibilityService() {
             false
         }
 
-        if (BuildConfig.DEBUG) {
-            logDebugDecision(packageName, isShortForm, now)
+        try {
+            act(packageName, isShortForm, now)
+        } finally {
+            // Diagnostics walk the whole tree, which is slow on Instagram:
+            // always log after acting so they never delay the block.
+            if (BuildConfig.DEBUG) {
+                logDebugDecision(packageName, isShortForm, now)
+            }
         }
+    }
 
+    private fun act(packageName: String, isShortForm: Boolean, now: Long) {
         if (isShortForm) {
             if (packageName == INSTAGRAM_PACKAGE) {
                 cancelInstagramRedirect()
