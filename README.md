@@ -4,9 +4,9 @@
 
 # Short-Stoper
 
-**Keep YouTube, Instagram and Snapchat. Lose the doomscroll.**
+**Keep your apps. Lose the doomscroll.**
 
-Short-Stoper is a free Android app that instantly closes YouTube Shorts, Instagram Reels and Snapchat Spotlight, so you can still use the rest of each app.
+Short-Stoper is a free Android app that instantly closes YouTube Shorts, Instagram Reels, Facebook Reels, TikTok and Snapchat Spotlight, so you can still use the rest of each app.
 
 **English** · [Français](README.fr.md)
 
@@ -38,16 +38,17 @@ Short-form feeds are built to keep you scrolling. Deleting YouTube or Instagram 
 
 | | Short-Stoper | App timers (Digital Wellbeing…) | Uninstalling the app |
 |---|:---:|:---:|:---:|
-| Blocks Shorts / Reels / Spotlight only | ✅ | ❌ blocks the whole app | ❌ blocks the whole app |
+| Blocks only Shorts / Reels / TikTok / Spotlight | ✅ | ❌ blocks the whole app | ❌ blocks the whole app |
 | Keeps regular videos, DMs and stories | ✅ | ⏳ until the timer runs out | ❌ |
 | Works instantly, no time budget to burn | ✅ | ❌ | ✅ |
-| Instagram opens straight on your messages | ✅ | ❌ | ❌ |
+| Instagram and TikTok open straight on your messages | ✅ | ❌ | ❌ |
 | 100% offline, no account, no ads | ✅ | ✅ | ✅ |
 | Free and open source | ✅ | ❌ | — |
 
 ## ✨ Features
 
-- 🛑 **Instant blocking**: YouTube Shorts, Instagram Reels (and the Explore grid) and Snapchat Spotlight close as soon as they open.
+- 🛑 **Instant blocking**: YouTube Shorts, Instagram Reels (and the Explore grid), Facebook Reels, TikTok videos and Snapchat Spotlight close as soon as they open.
+- 💬 **TikTok goes straight to Messages**: the video feed switches to your inbox, so chats and your profile stay usable.
 - 💬 **Instagram goes straight to Messages**: the Home feed opens your DMs instead.
 - 🔒 **Private by design**: the app has no internet permission. Nothing is stored and nothing leaves your phone.
 - 🔔 **Self-monitoring**: if Android disables a required permission (after an update or a phone cleaner), you get a notification to fix it in one tap.
@@ -85,7 +86,7 @@ This is almost always battery optimization. Set **Settings › Apps › Short-St
 
 ```mermaid
 flowchart LR
-    A[Screen changes in<br/>YouTube / Instagram / Snapchat] --> B{Short-form<br/>screen detected?}
+    A[Screen changes in<br/>YouTube / Instagram / Facebook<br/>TikTok / Snapchat] --> B{Short-form<br/>screen detected?}
     B -- No --> C[Do nothing]
     B -- Yes --> D[Press Back]
     D --> E{Still on the feed?}
@@ -99,7 +100,9 @@ Short-Stoper uses Android's **accessibility service** to read the *structure* of
 |---|---|---|
 | YouTube | Shorts player | [`YouTubeShortsDetector.kt`](app/src/main/java/com/shortstoper/app/detection/YouTubeShortsDetector.kt) |
 | Instagram | Reels tab · full-screen Reels · Explore grid · Home feed → Messages | [`InstagramReelsDetector.kt`](app/src/main/java/com/shortstoper/app/detection/InstagramReelsDetector.kt) |
-| Snapchat | Spotlight | [`SnapchatSpotlightDetector.kt`](app/src/main/java/com/shortstoper/app/detection/SnapchatSpotlightDetector.kt) |
+| Snapchat | Spotlight · public Discover videos | [`SnapchatSpotlightDetector.kt`](app/src/main/java/com/shortstoper/app/detection/SnapchatSpotlightDetector.kt) |
+| TikTok | For You / Following / Friends feeds · any video → Messages | [`TikTokDetector.kt`](app/src/main/java/com/shortstoper/app/detection/TikTokDetector.kt) |
+| Facebook | Reels tab · fullscreen Reels | [`FacebookReelsDetector.kt`](app/src/main/java/com/shortstoper/app/detection/FacebookReelsDetector.kt) |
 
 <details>
 <summary><b>Instagram: what exactly happens on the Home tab?</b></summary>
@@ -129,10 +132,10 @@ Requires JDK 17 and the Android SDK (or just open the folder in Android Studio).
 
 ## 🤝 Contributing
 
-Shorts, Reels and Spotlight change their layout regularly, and a detector can break after an app update. Help is welcome:
+Shorts, Reels, TikTok and Spotlight change their layout regularly, and a detector can break after an app update. Help is welcome:
 
 - 🐛 **Something isn't blocked anymore?** [Open an issue](https://github.com/MarinSillage/Short-Stoper/issues/new) with the app, its version and your phone model.
-- 💡 **Want another app supported** (TikTok, Facebook Reels…)? Open an issue to discuss it.
+- 💡 **Want another app supported** (Pinterest, Twitch clips, LinkedIn videos…)? Open an issue to discuss it.
 - 🔧 **Pull requests** are welcome: each app has its own small detector in [`detection/`](app/src/main/java/com/shortstoper/app/detection).
 
 If Short-Stoper gave you some time back, **a ⭐ helps other people find it.**

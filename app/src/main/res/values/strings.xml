@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Short Stoper</string>
-    <string name="accessibility_service_description">Recognizes and closes short-form content using screen structure and accessible labels. When Instagram Home is selected, it opens Direct messages. Screen information is processed locally and never saved or sent.</string>
+    <string name="accessibility_service_description">Recognizes and closes short-form content using screen structure and accessible labels. When Instagram Home is selected, it opens Direct messages; when the TikTok video feed opens, it switches to TikTok Messages. Screen information is processed locally and never saved or sent.</string>
 
     <string name="title_free_your_mind">Free Your Mind</string>
-    <string name="subtitle">Take back control of Shorts, Reels and Spotlight that steal your time.</string>
+    <string name="subtitle">Take back control of Shorts, Reels, TikTok and Spotlight that steal your time.</string>
     <string name="section_permissions">Permissions</string>
 
     <string name="btn_restricted_settings">Restricted settings</string>
@@ -24,14 +24,14 @@
 
     <!-- Accessibility consent (shown before enabling the service) -->
     <string name="consent_title">Before you enable</string>
-    <string name="consent_body">Short Stoper uses Android\'s accessibility service to detect and close short-form videos (YouTube Shorts, Instagram Reels and Snapchat Spotlight). When Instagram\'s Home tab is selected, the app automatically opens Direct messages.\n\nWhat the app accesses: screen structure (such as UI identifiers and element types), tab state, and limited accessible labels used to recognize short-form screens. For the Instagram redirect, it checks only the Home and Direct messages navigation tabs; it does not inspect message contents for that action.\n\nScreen information is processed only on your device in real time. Short Stoper does not save or transmit messages, passwords, or screen content. The app has no internet access and sends nothing anywhere.</string>
+    <string name="consent_body">Short Stoper uses Android\'s accessibility service to detect and close short-form videos (YouTube Shorts, Instagram Reels, Facebook Reels, TikTok and Snapchat Spotlight). When Instagram\'s Home tab is selected, the app automatically opens Direct messages; when TikTok\'s video feed opens, it switches to TikTok Messages.\n\nWhat the app accesses: screen structure (such as UI identifiers and element types), tab state, and limited accessible labels used to recognize short-form screens. For the Instagram and TikTok redirects, it checks only the navigation tabs; it does not inspect message contents for that action.\n\nScreen information is processed only on your device in real time. Short Stoper does not save or transmit messages, passwords, or screen content. The app has no internet access and sends nothing anywhere.</string>
     <string name="consent_checkbox">I understand what is read and why</string>
     <string name="consent_accept">Accept and enable detection</string>
     <string name="consent_later">Later</string>
 
     <string name="notification_channel_name">Protection active</string>
     <string name="notification_title">Short Stoper active</string>
-    <string name="notification_text">Shorts, Reels and Spotlight are blocked automatically.</string>
+    <string name="notification_text">Shorts, Reels, TikTok and Spotlight are blocked automatically.</string>
     <string name="fgs_subtype">Accessibility service that automatically closes short-form content</string>
 
     <!-- Permission watchdog (posted when a required setting is missing) -->

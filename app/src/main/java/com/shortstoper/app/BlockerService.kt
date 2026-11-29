@@ -19,9 +19,12 @@ import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.shortstoper.app.detection.AccessibilityTree
+import com.shortstoper.app.detection.FacebookReelsDetector
 import com.shortstoper.app.detection.InstagramReelsDetector
 import com.shortstoper.app.detection.ShortFormDetector
 import com.shortstoper.app.detection.SnapchatSpotlightDetector
+import com.shortstoper.app.detection.TikTokDetector
 import com.shortstoper.app.detection.YouTubeShortsDetector
 
 /**
@@ -113,6 +116,24 @@ class BlockerService : AccessibilityService() {
         private const val EVENT_THROTTLE_MS = 250L
 
         private const val INSTAGRAM_PACKAGE = "com.instagram.android"
+
+        /** Time a TikTok tab switch gets to land before the feed is re-checked. */
+        private const val TIKTOK_SWITCH_SETTLE_MS = 1_500L
+
+        /** After TikTok opens, how long to wait for its tab bar before pressing Back. */
+        private const val TIKTOK_STARTUP_GRACE_MS = 3_000L
+
+        /** TikTok ships under two package names depending on the region. */
+        private val TIKTOK_PACKAGES = setOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
+
+        /**
+         * Accessible labels of TikTok's Messages / Inbox bottom tab. TikTok
+         * obfuscates the tab ids, so the tab is found by its label instead.
+         */
+        private val TIKTOK_INBOX_LABELS = setOf(
+            "messages", "inbox", "boîte de réception", "boite de réception",
+            "mensajes", "nachrichten", "posteingang", "mensagens", "messaggi", "berichten"
+        )
         private const val INSTAGRAM_HOME_TAB_ID = "com.instagram.android:id/feed_tab"
         private const val INSTAGRAM_MESSAGES_TAB_ID = "com.instagram.android:id/direct_tab"
         private val INSTAGRAM_OTHER_TAB_IDS = arrayOf(
@@ -129,7 +150,7 @@ class BlockerService : AccessibilityService() {
         private const val INSTAGRAM_REDIRECT_MAX_NOT_READY = 5
 
         /** Text markers whose presence is counted (never the text itself). */
-        private val DEBUG_MARKERS = arrayOf("shorts", "reel", "clips", "spotlight")
+        private val DEBUG_MARKERS = arrayOf("shorts", "reel", "clips", "spotlight", "for you", "pour toi", "following", "inbox", "watch")
     }
 
     /**
@@ -140,7 +161,11 @@ class BlockerService : AccessibilityService() {
     private val detectors: Map<String, ShortFormDetector> = mapOf(
         "com.google.android.youtube" to YouTubeShortsDetector(),
         "com.instagram.android" to InstagramReelsDetector(),
-        "com.snapchat.android" to SnapchatSpotlightDetector()
+        "com.snapchat.android" to SnapchatSpotlightDetector(),
+        // TikTok ships under two package names depending on the region.
+        "com.zhiliaoapp.musically" to TikTokDetector(),
+        "com.ss.android.ugc.trill" to TikTokDetector(),
+        "com.facebook.katana" to FacebookReelsDetector()
     )
 
     /** Last Back-action time per package (monotonic clock). */
@@ -154,6 +179,13 @@ class BlockerService : AccessibilityService() {
 
     /** Last full detection pass time per package (monotonic clock). */
     private val lastProcessTimes = mutableMapOf<String, Long>()
+
+    /** Last time TikTok was switched to its Messages tab (monotonic clock). */
+    private var tiktokLastSwitch = 0L
+
+    /** When TikTok last came to the foreground (monotonic clock). */
+    private var tiktokForegroundSince = 0L
+    private var lastForegroundPackage = ""
 
     private val recheckHandler = Handler(Looper.getMainLooper())
     private val recheckRunnable = Runnable { recheckActiveWindow() }
@@ -223,7 +255,13 @@ class BlockerService : AccessibilityService() {
             } finally {
                 recycleNodeSafely(root)
             }
-            val detector = packageName?.let { detectors[it] } ?: return
+            val detector = packageName?.let { detectors[it] }
+            if (detector == null) {
+                // Left the watched apps (launcher, another app): remember it so
+                // the next TikTok launch gets its start-up grace period again.
+                packageName?.let { noteForeground(it, SystemClock.elapsedRealtime()) }
+                return
+            }
             evaluate(packageName, detector, SystemClock.elapsedRealtime())
         } catch (t: Throwable) {
             Log.w(TAG, "periodic re-check failed", t)
@@ -255,6 +293,7 @@ class BlockerService : AccessibilityService() {
             recycleNodeSafely(root)
             return
         }
+        noteForeground(packageName, now)
 
         // The detector is responsible for recycling root (guaranteed via
         // try/finally inside every detector).
@@ -283,6 +322,10 @@ class BlockerService : AccessibilityService() {
             // Timed cooldown (not a permanent lock): the first Back may only
             // dismiss an in-player panel (comments/likes), so we keep trying
             // every BACK_COOLDOWN_MS until the short-form screen actually exits.
+            // TikTok: a tab switch takes a moment to land. Give it time instead
+            // of counting the still-visible feed as a failed attempt.
+            if (packageName in TIKTOK_PACKAGES && now - tiktokLastSwitch < TIKTOK_SWITCH_SETTLE_MS) return
+
             val last = lastActionTimes[packageName]
             if (last == null || now - last >= BACK_COOLDOWN_MS) {
                 lastActionTimes[packageName] = now
@@ -298,6 +341,23 @@ class BlockerService : AccessibilityService() {
                     val ok = performGlobalAction(GLOBAL_ACTION_HOME)
                     if (BuildConfig.DEBUG) {
                         Log.d(TAG, "pkg=$packageName HOME fired ok=$ok (escalated after $attempts attempts)")
+                    }
+                } else if (packageName in TIKTOK_PACKAGES && openTikTokInbox(useGesture = attempts > 1)) {
+                    // TikTok opens straight on the video feed, so Back would
+                    // close the whole app. Switch to the Messages tab instead,
+                    // which keeps chats usable while the feed stays out of reach.
+                    tiktokLastSwitch = now
+                    consecutiveBlocks[packageName] = 0
+                    if (BuildConfig.DEBUG) {
+                        Log.d(TAG, "pkg=$packageName switched to Messages tab (attempt $attempts)")
+                    }
+                } else if (packageName in TIKTOK_PACKAGES && attempts == 1 && isTikTokStarting(now)) {
+                    // TikTok was just opened and its bottom bar is not drawn
+                    // yet: wait for it rather than pressing Back, which would
+                    // close the app instead of opening Messages.
+                    consecutiveBlocks[packageName] = 0
+                    if (BuildConfig.DEBUG) {
+                        Log.d(TAG, "pkg=$packageName waiting for the tab bar")
                     }
                 } else {
                     val ok = performGlobalAction(GLOBAL_ACTION_BACK)
@@ -551,6 +611,75 @@ class BlockerService : AccessibilityService() {
         instagramRedirectLastLogKey = ""
     }
 
+    private fun noteForeground(packageName: String, now: Long) {
+        if (packageName == lastForegroundPackage) return
+        lastForegroundPackage = packageName
+        if (packageName in TIKTOK_PACKAGES) tiktokForegroundSince = now
+    }
+
+    /** True during the first seconds after TikTok came to the foreground. */
+    private fun isTikTokStarting(now: Long): Boolean =
+        now - tiktokForegroundSince < TIKTOK_STARTUP_GRACE_MS
+
+    /**
+     * Switches TikTok to its Messages tab. The tab is matched by its accessible
+     * label and must sit in the bottom fifth of the window, which rules out a
+     * chat title or any other "Messages" text elsewhere on screen. Returns
+     * false when the bottom navigation is not visible (e.g. a video opened
+     * from a chat), so the caller falls back to Back.
+     */
+    private fun openTikTokInbox(useGesture: Boolean): Boolean {
+        val root = rootInActiveWindow ?: return false
+        val height = AccessibilityTree.windowHeight(root)
+        if (height <= 0) {
+            recycleNodeSafely(root)
+            return false
+        }
+        val target = Rect()
+        val found = try {
+            AccessibilityTree.anyMatch(root) { node ->
+                val label = ((node.contentDescription ?: node.text)?.toString() ?: "").trim().lowercase()
+                if (label !in TIKTOK_INBOX_LABELS || !node.isVisibleToUser) return@anyMatch false
+                val r = Rect().also { node.getBoundsInScreen(it) }
+                if (r.top < height * 0.8 || r.width() <= 0) return@anyMatch false
+                target.set(r)
+                true
+            }
+        } finally {
+            recycleNodeSafely(root)
+        }
+        if (!found) return false
+
+        if (!useGesture) {
+            // Re-find the node to click it: anyMatch recycles what it visits.
+            val again = rootInActiveWindow ?: return false
+            var clicked = false
+            try {
+                AccessibilityTree.anyMatch(again) { node ->
+                    val r = Rect().also { node.getBoundsInScreen(it) }
+                    if (r == target) {
+                        clicked = clickNodeOrClickableParent(node)
+                        true
+                    } else false
+                }
+            } finally {
+                recycleNodeSafely(again)
+            }
+            if (clicked) return true
+        }
+
+        // Fallback (or second attempt): a real tap on the tab's center.
+        val path = Path().apply { moveTo(target.exactCenterX(), target.exactCenterY()) }
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, 80))
+            .build()
+        return try {
+            dispatchGesture(gesture, null, null)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun clickNodeOrClickableParent(node: AccessibilityNodeInfo): Boolean {
         var current: AccessibilityNodeInfo? = node
         var ownsCurrent = false
@@ -606,7 +735,12 @@ class BlockerService : AccessibilityService() {
             val classes = linkedSetOf<String>()
             val markerCounts = mutableMapOf<String, Int>()
             val selectedIds = linkedSetOf<String>()
+            val selectedLabels = linkedSetOf<String>()
+            val largeNodes = linkedSetOf<String>()
+            val height = AccessibilityTree.windowHeight(root)
+            val width = AccessibilityTree.windowWidth(root)
             collectMeta(root, ids, classes, markerCounts, selectedIds, 0)
+            collectLayout(root, selectedLabels, largeNodes, height, width, 0)
 
             Log.d(
                 TAG,
@@ -614,10 +748,52 @@ class BlockerService : AccessibilityService() {
                     "markers=$markerCounts ids=$ids"
             )
             Log.d(TAG, "pkg=$packageName selected=$selectedIds classes=$classes")
+            Log.d(TAG, "pkg=$packageName selectedLabels=$selectedLabels large=$largeNodes")
         } finally {
             try {
                 root.recycle()
             } catch (_: Exception) {
+            }
+        }
+    }
+
+    /**
+     * Debug-only: labels of *selected* nodes (navigation tabs, e.g. "Reels")
+     * and the id/class of near-fullscreen nodes. Used to tune detectors for
+     * apps whose tree has few view ids (TikTok, Facebook). Labels are cut to
+     * 40 characters; message or post text is never selected, so never logged.
+     */
+    private fun collectLayout(
+        node: AccessibilityNodeInfo,
+        selectedLabels: MutableSet<String>,
+        largeNodes: MutableSet<String>,
+        height: Int,
+        width: Int,
+        depth: Int
+    ) {
+        if (depth > 30 || largeNodes.size > 40 || selectedLabels.size > 20) return
+        try {
+            if (node.isSelected) {
+                val label = (node.contentDescription ?: node.text)?.toString().orEmpty().take(40)
+                selectedLabels.add("${node.viewIdResourceName.orEmpty().substringAfter(":id/")}|$label")
+            }
+            if (AccessibilityTree.isLarge(node, height, width)) {
+                val r = android.graphics.Rect().also { node.getBoundsInScreen(it) }
+                largeNodes.add(
+                    "${node.viewIdResourceName.orEmpty().substringAfter(":id/")}" +
+                        "|${node.className?.toString()?.substringAfterLast('.')}|${r.top}-${r.bottom}"
+                )
+            }
+        } catch (_: Exception) {
+            return
+        }
+        val childCount = try { node.childCount } catch (_: Exception) { 0 }
+        for (i in 0 until childCount) {
+            val child = try { node.getChild(i) } catch (_: Exception) { null } ?: continue
+            try {
+                collectLayout(child, selectedLabels, largeNodes, height, width, depth + 1)
+            } finally {
+                recycleNodeSafely(child)
             }
         }
     }
@@ -630,7 +806,7 @@ class BlockerService : AccessibilityService() {
         selectedIds: MutableSet<String>,
         depth: Int
     ) {
-        if (depth > 10 || ids.size > 200 || classes.size > 300) return
+        if (depth > 25 || ids.size > 200 || classes.size > 300) return
 
         try {
             node.viewIdResourceName?.takeIf { it.isNotEmpty() }?.let { ids.add(it) }

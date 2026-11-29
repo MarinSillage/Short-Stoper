@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Short-Stoper — Bloque les Shorts, Reels et Spotlight sur Android</title>
-    <meta name="description" content="App Android gratuite et open source qui ferme automatiquement les YouTube Shorts, les Reels Instagram et Snapchat Spotlight. 100 % hors ligne, sans compte, sans pub.">
+    <title>Short-Stoper — Bloque les Shorts, Reels, TikTok et Spotlight sur Android</title>
+    <meta name="description" content="App Android gratuite et open source qui ferme automatiquement les YouTube Shorts, les Reels Instagram et Facebook, TikTok et Snapchat Spotlight. 100 % hors ligne, sans compte, sans pub.">
     <meta name="theme-color" content="#14121F">
     <link rel="canonical" href="https://marinsillage.github.io/Short-Stoper/">
     <link rel="icon" type="image/svg+xml" href="logo.svg">
@@ -13,7 +13,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://marinsillage.github.io/Short-Stoper/">
     <meta property="og:title" content="Short-Stoper — Garde tes apps, oublie le scroll infini">
-    <meta property="og:description" content="Ferme automatiquement les YouTube Shorts, Reels Instagram et Snapchat Spotlight. Gratuit, open source, 100 % hors ligne.">
+    <meta property="og:description" content="Ferme automatiquement les YouTube Shorts, Reels Instagram et Facebook, TikTok et Snapchat Spotlight. Gratuit, open source, 100 % hors ligne.">
     <meta property="og:image" content="https://marinsillage.github.io/Short-Stoper/assets/social-preview.png">
     <meta property="og:image:width" content="1280">
     <meta property="og:image:height" content="640">
@@ -226,8 +226,8 @@
             <span class="pill"><b>●</b> Gratuit · Open source · Android 7.0+</span>
             <h1>Garde tes apps.<br><span class="gradient-text">Oublie le scroll infini.</span></h1>
             <p class="tagline">
-                Short-Stoper ferme automatiquement les <strong>YouTube Shorts</strong>, les <strong>Reels Instagram</strong>
-                et <strong>Snapchat Spotlight</strong> dès qu'ils s'ouvrent. Tu gardes les vidéos normales, tes messages et tes amis.
+                Short-Stoper ferme automatiquement les <strong>YouTube Shorts</strong>, les <strong>Reels Instagram et Facebook</strong>,
+                <strong>TikTok</strong> et <strong>Snapchat Spotlight</strong> dès qu'ils s'ouvrent. Tu gardes les vidéos normales, tes messages et tes amis.
             </p>
             <div class="cta">
                 <a class="btn btn-primary" href="https://github.com/MarinSillage/Short-Stoper/releases/latest/download/Short-Stoper.apk">⬇ Télécharger l'APK</a>
@@ -247,7 +247,7 @@
 <div class="stats">
     <div class="wrap">
         <div class="stat"><b class="gradient-text">&lt; 1 s</b><span>pour fermer un Short</span></div>
-        <div class="stat"><b class="gradient-text">3 apps</b><span>YouTube · Instagram · Snapchat</span></div>
+        <div class="stat"><b class="gradient-text">5 apps</b><span>YouTube · Instagram · Facebook · TikTok · Snapchat</span></div>
         <div class="stat"><b class="gradient-text">0 octet</b><span>envoyé sur internet</span></div>
         <div class="stat"><b class="gradient-text">0 €</b><span>gratuit, pour toujours</span></div>
     </div>
@@ -283,7 +283,7 @@
             <div class="card">
                 <span class="num">3</span>
                 <h3>Utilise tes apps normalement</h3>
-                <p>Un Short, un Reel ou Spotlight s'ouvre ? Il est fermé en moins d'une seconde. Instagram s'ouvre directement sur tes messages.</p>
+                <p>Un Short, un Reel, une vidéo TikTok ou Spotlight s'ouvre ? Il est fermé en moins d'une seconde. Instagram et TikTok s'ouvrent directement sur tes messages.</p>
             </div>
         </div>
     </div>
@@ -300,10 +300,10 @@
                     <tr><th></th><th class="us">Short-Stoper</th><th>Minuteurs d'apps</th><th>Désinstaller l'app</th></tr>
                 </thead>
                 <tbody>
-                    <tr><td>Bloque seulement Shorts / Reels / Spotlight</td><td class="us yes">✓</td><td class="no">✗ toute l'app</td><td class="no">✗ toute l'app</td></tr>
+                    <tr><td>Bloque seulement Shorts / Reels / TikTok / Spotlight</td><td class="us yes">✓</td><td class="no">✗ toute l'app</td><td class="no">✗ toute l'app</td></tr>
                     <tr><td>Garde les vidéos normales, DM et stories</td><td class="us yes">✓</td><td class="meh">jusqu'à la fin du minuteur</td><td class="no">✗</td></tr>
                     <tr><td>Effet immédiat, sans quota à épuiser</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td></tr>
-                    <tr><td>Instagram s'ouvre sur tes messages</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td></tr>
+                    <tr><td>Instagram et TikTok s'ouvrent sur tes messages</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td></tr>
                     <tr><td>Gratuit et open source</td><td class="us yes">✓</td><td class="no">✗</td><td class="meh">—</td></tr>
                 </tbody>
             </table>
@@ -397,7 +397,11 @@
                 <p>Oui, l'interrupteur « Protection » dans l'app met le blocage en pause sans rien désinstaller.</p>
             </details>
             <details>
-                <summary>Et TikTok, Facebook Reels… ?</summary>
+                <summary>Et TikTok ? Ça bloque toute l'app ?</summary>
+                <p>Non : le fil vidéo (Pour toi, Abonnements, Amis) bascule automatiquement sur tes <strong>Messages</strong>, et ton profil reste accessible. Seules les vidéos sont fermées.</p>
+            </details>
+            <details>
+                <summary>Et Pinterest, Twitch, LinkedIn… ?</summary>
                 <p>Pas encore. Chaque app a son propre petit détecteur, donc en ajouter une est simple : <a href="https://github.com/MarinSillage/Short-Stoper/issues/new">ouvre une demande sur GitHub</a> pour voter pour la prochaine.</p>
             </details>
         </div>

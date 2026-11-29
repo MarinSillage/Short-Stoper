@@ -4,9 +4,9 @@
 
 # Short-Stoper
 
-**Gardez YouTube, Instagram et Snapchat. Oubliez le scroll infini.**
+**Gardez vos apps. Oubliez le scroll infini.**
 
-Short-Stoper est une app Android gratuite qui ferme instantanément les YouTube Shorts, les Reels Instagram et Snapchat Spotlight, pour que vous puissiez continuer à utiliser le reste de chaque app.
+Short-Stoper est une app Android gratuite qui ferme instantanément les YouTube Shorts, les Reels Instagram et Facebook, TikTok et Snapchat Spotlight, pour que vous puissiez continuer à utiliser le reste de chaque app.
 
 [English](README.md) · **Français**
 
@@ -38,16 +38,17 @@ Les fils de vidéos courtes sont conçus pour vous faire scroller sans fin. Supp
 
 | | Short-Stoper | Minuteurs d'apps (Bien-être numérique…) | Désinstaller l'app |
 |---|:---:|:---:|:---:|
-| Bloque seulement Shorts / Reels / Spotlight | ✅ | ❌ bloque toute l'app | ❌ bloque toute l'app |
+| Bloque seulement Shorts / Reels / TikTok / Spotlight | ✅ | ❌ bloque toute l'app | ❌ bloque toute l'app |
 | Garde les vidéos normales, DM et stories | ✅ | ⏳ jusqu'à la fin du minuteur | ❌ |
 | Effet immédiat, pas de quota de temps à épuiser | ✅ | ❌ | ✅ |
-| Instagram s'ouvre directement sur vos messages | ✅ | ❌ | ❌ |
+| Instagram et TikTok s'ouvrent directement sur vos messages | ✅ | ❌ | ❌ |
 | 100 % hors ligne, sans compte, sans pub | ✅ | ✅ | ✅ |
 | Gratuit et open source | ✅ | ❌ | — |
 
 ## ✨ Fonctionnalités
 
-- 🛑 **Blocage instantané** : YouTube Shorts, Reels Instagram (et la grille Explorer) et Snapchat Spotlight se ferment dès qu'ils s'ouvrent.
+- 🛑 **Blocage instantané** : YouTube Shorts, Reels Instagram (et la grille Explorer), Reels Facebook, vidéos TikTok et Snapchat Spotlight se ferment dès qu'ils s'ouvrent.
+- 💬 **TikTok bascule sur les Messages** : le fil vidéo laisse place à votre boîte de réception, vos discussions et votre profil restent accessibles.
 - 💬 **Instagram ouvre directement les Messages** : le fil d'accueil laisse place à vos DM.
 - 🔒 **Privé par conception** : l'app n'a pas la permission d'accès à internet. Rien n'est enregistré, rien ne quitte votre téléphone.
 - 🔔 **Auto-surveillance** : si Android désactive une autorisation indispensable (après une mise à jour ou un nettoyeur), une notification vous permet de la rétablir en un geste.
@@ -85,7 +86,7 @@ C'est presque toujours l'optimisation de batterie. Réglez **Paramètres › App
 
 ```mermaid
 flowchart LR
-    A[L'écran change dans<br/>YouTube / Instagram / Snapchat] --> B{Écran de vidéos<br/>courtes détecté ?}
+    A[L'écran change dans<br/>YouTube / Instagram / Facebook<br/>TikTok / Snapchat] --> B{Écran de vidéos<br/>courtes détecté ?}
     B -- Non --> C[Ne rien faire]
     B -- Oui --> D[Appuyer sur Retour]
     D --> E{Toujours sur le fil ?}
@@ -99,7 +100,9 @@ Short-Stoper utilise le **service d'accessibilité** d'Android pour lire la *str
 |---|---|---|
 | YouTube | Lecteur Shorts | [`YouTubeShortsDetector.kt`](app/src/main/java/com/shortstoper/app/detection/YouTubeShortsDetector.kt) |
 | Instagram | Onglet Reels · Reels plein écran · grille Explorer · Accueil → Messages | [`InstagramReelsDetector.kt`](app/src/main/java/com/shortstoper/app/detection/InstagramReelsDetector.kt) |
-| Snapchat | Spotlight | [`SnapchatSpotlightDetector.kt`](app/src/main/java/com/shortstoper/app/detection/SnapchatSpotlightDetector.kt) |
+| Snapchat | Spotlight · vidéos publiques de Découvrir | [`SnapchatSpotlightDetector.kt`](app/src/main/java/com/shortstoper/app/detection/SnapchatSpotlightDetector.kt) |
+| TikTok | Fils Pour toi / Abonnements / Amis · toute vidéo → Messages | [`TikTokDetector.kt`](app/src/main/java/com/shortstoper/app/detection/TikTokDetector.kt) |
+| Facebook | Onglet Reels · Reels plein écran | [`FacebookReelsDetector.kt`](app/src/main/java/com/shortstoper/app/detection/FacebookReelsDetector.kt) |
 
 <details>
 <summary><b>Instagram : que se passe-t-il exactement sur l'Accueil ?</b></summary>
@@ -129,10 +132,10 @@ Nécessite le JDK 17 et le SDK Android (ou ouvrez simplement le dossier dans And
 
 ## 🤝 Contribuer
 
-Shorts, Reels et Spotlight changent régulièrement d'interface, et un détecteur peut casser après une mise à jour. Toute aide est la bienvenue :
+Shorts, Reels, TikTok et Spotlight changent régulièrement d'interface, et un détecteur peut casser après une mise à jour. Toute aide est la bienvenue :
 
 - 🐛 **Quelque chose n'est plus bloqué ?** [Ouvrez une issue](https://github.com/MarinSillage/Short-Stoper/issues/new) en précisant l'app, sa version et votre modèle de téléphone.
-- 💡 **Envie qu'une autre app soit prise en charge** (TikTok, Facebook Reels…) ? Ouvrez une issue pour en discuter.
+- 💡 **Envie qu'une autre app soit prise en charge** (Pinterest, clips Twitch, vidéos LinkedIn…) ? Ouvrez une issue pour en discuter.
 - 🔧 **Les pull requests** sont bienvenues : chaque app a son petit détecteur dans [`detection/`](app/src/main/java/com/shortstoper/app/detection).
 
 Si Short-Stoper vous a rendu du temps, **une ⭐ aide d'autres personnes à le trouver.**
