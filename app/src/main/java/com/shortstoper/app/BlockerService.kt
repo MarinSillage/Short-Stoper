@@ -55,6 +55,9 @@ class BlockerService : AccessibilityService() {
         /** Delay of the extra permission check scheduled when the service unbinds. */
         private const val UNBIND_RECHECK_DELAY_MS = 3_000L
 
+        /** Interval of the screen re-check while a watched app is in front. */
+        private const val RECHECK_INTERVAL_MS = 1_000L
+
         /**
          * Shared-preferences file and key for the in-app protection master
          * switch. [MainActivity] writes the flag when the user flips the toggle;
@@ -152,6 +155,9 @@ class BlockerService : AccessibilityService() {
     /** Last full detection pass time per package (monotonic clock). */
     private val lastProcessTimes = mutableMapOf<String, Long>()
 
+    private val recheckHandler = Handler(Looper.getMainLooper())
+    private val recheckRunnable = Runnable { recheckActiveWindow() }
+
     private val instagramRedirectHandler = Handler(Looper.getMainLooper())
     private var instagramRedirectRunnable: Runnable? = null
     private var instagramRedirectNotReadyCount = 0
@@ -191,7 +197,42 @@ class BlockerService : AccessibilityService() {
         // same package so the main thread is not saturated by tree walks.
         val lastProcess = lastProcessTimes[packageName]
         if (lastProcess != null && now - lastProcess < EVENT_THROTTLE_MS) return
+
+        evaluate(packageName, detector, now)
+    }
+
+    /**
+     * Periodic re-check while a watched app is in the foreground. A playing
+     * video emits no accessibility events, so if the first event arrived
+     * before the player was in the tree (Reels / Spotlight still loading), the
+     * short-form screen would otherwise stay up until the user touched
+     * something. Runs on the main thread, at most once per [RECHECK_INTERVAL_MS],
+     * and stops by itself as soon as no watched app is in front.
+     */
+    private fun scheduleRecheck() {
+        recheckHandler.removeCallbacks(recheckRunnable)
+        recheckHandler.postDelayed(recheckRunnable, RECHECK_INTERVAL_MS)
+    }
+
+    private fun recheckActiveWindow() {
+        try {
+            if (!isProtectionEnabled()) return
+            val root = rootInActiveWindow ?: return
+            val packageName = try {
+                root.packageName?.toString()
+            } finally {
+                recycleNodeSafely(root)
+            }
+            val detector = packageName?.let { detectors[it] } ?: return
+            evaluate(packageName, detector, SystemClock.elapsedRealtime())
+        } catch (t: Throwable) {
+            Log.w(TAG, "periodic re-check failed", t)
+        }
+    }
+
+    private fun evaluate(packageName: String, detector: ShortFormDetector, now: Long) {
         lastProcessTimes[packageName] = now
+        scheduleRecheck()
 
         val root = rootInActiveWindow
         if (root == null) {
@@ -734,6 +775,7 @@ class BlockerService : AccessibilityService() {
 
     override fun onDestroy() {
         cancelInstagramRedirect()
+        recheckHandler.removeCallbacks(recheckRunnable)
         try {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } catch (_: Exception) {

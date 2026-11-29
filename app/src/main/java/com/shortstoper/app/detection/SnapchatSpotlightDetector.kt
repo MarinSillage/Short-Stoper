@@ -11,6 +11,8 @@ import android.view.accessibility.AccessibilityNodeInfo
  *   - the camera screen always exposes `camera_capture_button` — if present we
  *     are NOT in Spotlight (and must not block, or the app becomes unusable);
  *   - Spotlight injects ad components (`sc_composer_*`) and a "favorite" id;
+ *   - public creator videos opened from Stories / Discover play in a
+ *     fullscreen player whose header has `chrome_subscribe_button`;
  *   - the word "spotlight" appears twice on Spotlight (title + card) but only
  *     once on the camera (the nav label).
  *
@@ -31,11 +33,18 @@ class SnapchatSpotlightDetector : ShortFormDetector {
             }
             if (cameraVisible) return false
 
-            // Layer 1: Spotlight ad / player components.
+            // Layer 1: Spotlight ad / player components, plus the fullscreen
+            // player used for public creator videos opened from the Stories /
+            // Discover page. That player shows a "Subscribe" button in its
+            // header; friends' stories never do, so they stay allowed.
             val adMatch = AccessibilityTree.anyMatch(root) { node ->
                 val id = AccessibilityTree.viewId(node)
+                // "favorite" must be the exact Spotlight id: Snap Map has a
+                // "visual-places-pivot-Favorites" filter that contains the word
+                // and used to close the map by mistake.
                 (id.contains("sc_composer", ignoreCase = true) ||
-                    id.contains("favorite", ignoreCase = true)) &&
+                    id.endsWith(":id/favorite", ignoreCase = true) ||
+                    id.contains("chrome_subscribe_button", ignoreCase = true)) &&
                     AccessibilityTree.isVisible(node)
             }
             if (adMatch) return true
