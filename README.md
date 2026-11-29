@@ -24,11 +24,9 @@ Short-Stoper is a free Android app that instantly closes YouTube Shorts, Instagr
   <img src="https://img.shields.io/badge/Download_the_APK-8B5CF6?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK" height="44" />
 </a>
 
-<!--
-  DEMO: replace this comment with a short screen recording (GIF or MP4, < 10 MB), e.g.
-  <img src=".github/assets/demo.gif" width="280" alt="Short-Stoper closing a YouTube Short" />
-  Showing the result in the first screen is what makes people star a repo.
--->
+<br /><br />
+
+<img src=".github/assets/demo.gif" width="320" alt="Demo: Short-Stoper closes YouTube Shorts, Instagram Reels and Snapchat Spotlight as soon as they open" />
 
 </div>
 
