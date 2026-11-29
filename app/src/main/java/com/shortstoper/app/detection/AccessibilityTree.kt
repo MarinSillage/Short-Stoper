@@ -166,43 +166,8 @@ object AccessibilityTree {
     fun isVisible(node: AccessibilityNodeInfo): Boolean =
         try { node.isVisibleToUser } catch (_: Exception) { false }
 
-    fun isClickable(node: AccessibilityNodeInfo): Boolean =
-        try { node.isClickable } catch (_: Exception) { false }
-
     fun isSelected(node: AccessibilityNodeInfo): Boolean =
         try { node.isSelected } catch (_: Exception) { false }
-
-    /**
-     * True when the node's on-screen bounds sit in the bottom strip of the
-     * window, where bottom navigation tabs ("Shorts", "Reels", "Spotlight")
-     * live. Used to avoid confusing a persistent nav tab with the actual
-     * short-form screen.
-     */
-    fun isInBottomBar(node: AccessibilityNodeInfo, windowHeight: Int): Boolean {
-        if (windowHeight <= 0) return false
-        val rect = Rect()
-        return try {
-            node.getBoundsInScreen(rect)
-            rect.bottom > (windowHeight * 0.85).toInt()
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    /**
-     * True when the node sits in the top strip of the window, where a
-     * full-screen feed's title typically lives.
-     */
-    fun isNearTop(node: AccessibilityNodeInfo, windowHeight: Int): Boolean {
-        if (windowHeight <= 0) return false
-        val rect = Rect()
-        return try {
-            node.getBoundsInScreen(rect)
-            rect.top < (windowHeight * 0.25).toInt()
-        } catch (_: Exception) {
-            false
-        }
-    }
 
     fun windowHeight(root: AccessibilityNodeInfo): Int {
         val rect = Rect()
@@ -256,23 +221,4 @@ object AccessibilityTree {
         }
     }
 
-    /**
-     * True when at least one node (including [root]) is large enough to be a
-     * fullscreen player / vertical pager / feed container.
-     */
-    fun hasLargeNode(root: AccessibilityNodeInfo, windowHeight: Int, windowWidth: Int): Boolean =
-        anyMatch(root) { isLarge(it, windowHeight, windowWidth) }
-
-    /**
-     * True when some node near the top of the window (and not in the bottom nav
-     * bar) has text or a content description containing one of [keywords]. This
-     * is the title-bar signal for a short-form feed ("Shorts", "Reels",
-     * "Spotlight"), used as a fallback when view ids are absent/obfuscated.
-     */
-    fun hasTitleLike(root: AccessibilityNodeInfo, keywords: Set<String>, windowHeight: Int): Boolean =
-        anyMatch(root) { node ->
-            val label = "${text(node)} ${description(node)}"
-            if (!keywords.any { label.contains(it, ignoreCase = true) }) return@anyMatch false
-            isNearTop(node, windowHeight) && !isInBottomBar(node, windowHeight)
-        }
 }

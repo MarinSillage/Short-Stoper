@@ -90,3 +90,28 @@ NEEDS CLARIFICATION items remain.
   environment.
 - **Alternatives considered**: Installed global Gradle. Rejected: the wrapper pins the
   toolchain version and needs no machine setup.
+
+## R9. Instagram Home-to-Messages navigation
+
+- **Decision**: While protection is enabled, inspect only Instagram's accessibility
+  UI structure. The Home screen is considered active when `feed_tab` is selected
+  or, failing that, when no other known navigation tab is selected while both the
+  Home and Messages tabs are visible. While Home stays on screen, click
+  `direct_tab` and re-check the result continuously; if Instagram ignores
+  accessibility clicks (for example while the user is scrolling), fall back to an
+  injected tap at the Messages tab's screen coordinates. Stop as soon as Messages
+  is selected, when the user leaves Instagram, or when a short-form screen takes
+  over (the event handler cancels the loop and fires Back).
+- **Rationale**: Instagram exposes resource IDs for its bottom navigation tabs,
+  verified from the device accessibility tree, but it does not reliably mark
+  `feed_tab` as selected and may swallow accessibility clicks during active
+  scrolling. Continuous confirmation-based retries with a gesture fallback make
+  the Home feed un-scrollable without overlays or message reading.
+- **Privacy and safety**: The service reads only tab identifiers, visibility,
+  selected/checked state; it never reads message text or content. All obtained
+  AccessibilityNodeInfo nodes are recycled. The injected gesture taps only the
+  Messages tab's screen coordinates.
+- **Alternatives considered**: Overlaying suggested posts was rejected because it
+  caused screen flicker and interfered with feed scrolling. Instagram app-private
+  deep links are not stable, so the visible Direct tab is activated through
+  accessibility.

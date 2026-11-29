@@ -88,6 +88,27 @@ platforms continue to behave exactly as before.
 
 ---
 
+### User Story 4 - Open Instagram Direct Messages Instead of Home (Priority: P2)
+
+When protection is enabled and Instagram's Home tab becomes active, Short Stoper
+automatically selects Instagram's Direct messages tab so the user is not left browsing
+the Home feed. The user can continue using the inbox normally.
+
+**Independent Test**: Enable protection, open Instagram or tap its Home tab, and
+confirm that Direct messages opens without any overlay or access to message contents.
+
+**Acceptance Scenarios**:
+
+1. **Given** protection is enabled and Instagram opens on Home, **When** the Home tab
+   is active or finishes loading, **Then** Short Stoper selects Direct messages.
+2. **Given** Instagram is already in Direct messages, **When** the user navigates
+   within the inbox, **Then** Short Stoper does not redirect or interfere.
+3. **Given** Instagram changes its tab identifiers or the Messages tab is unavailable,
+   **When** the redirect cannot be completed, **Then** the service remains running and
+   does not read message content.
+
+---
+
 ### Edge Cases
 
 - What happens when the user is inside a target app but not on a short-form feed?
@@ -104,6 +125,12 @@ platforms continue to behave exactly as before.
   use? The toggle shows OFF the next time the app is opened.
 - What happens if a target app is not installed on the device? The app still works for
   the platforms that are installed.
+- What happens if the user selects Instagram Home? Short Stoper selects Direct
+  messages instead, retrying while Home remains on screen. If the tab cannot be
+  located, it fails gracefully without inspecting message text or content.
+- What happens if a required permission is revoked while protection is enabled?
+  A periodic watchdog posts an alert notification naming the missing settings;
+  it is removed once they are restored.
 
 ## Requirements *(mandatory)*
 
@@ -130,6 +157,13 @@ platforms continue to behave exactly as before.
   interface is unrecognized or changed.
 - **FR-011**: The app MUST prompt the user once to exclude it from battery optimization
   to keep monitoring reliable.
+- **FR-012**: While protection is enabled, when Instagram's Home tab is selected, the
+  app MUST select Instagram's Direct messages tab. This action MUST use only UI
+  structure/state and MUST NOT read message contents.
+- **FR-013**: While protection is enabled, the app MUST periodically check its
+  required permissions (accessibility service, battery optimization, notifications)
+  and notify the user when any of them is missing; the notification MUST be removed
+  once the missing permission is restored.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -156,6 +190,9 @@ platforms continue to behave exactly as before.
   in under 1 minute.
 - **SC-006**: The app makes zero network transmissions and collects zero user data,
   verifiable by inspecting the app's declared permissions and behavior.
+- **SC-007**: When Instagram's Home tab is selected while protection is enabled,
+  Direct messages is selected within 2 seconds, and no message text or content is
+  accessed.
 
 ## Assumptions
 

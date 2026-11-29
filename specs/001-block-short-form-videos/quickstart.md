@@ -43,6 +43,25 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 3. Open Snapchat and tap into Spotlight. Expect: returned to the normal feed once.
 4. Browse any other app. Expect: nothing is exited or blocked.
 
+### Instagram Home-to-Messages redirect
+
+With protection enabled, launch Instagram from its closed state and scroll the Home
+feed. Expect Short Stoper to select Instagram's **Direct messages** tab quickly,
+even while scrolling. Tap Home to verify it redirects again. The inbox remains
+usable; message contents are not read. Opening a Reel full-screen remains blocked.
+In a Debug build, `adb logcat -s ShortStoper:D` shows redirect states such as
+`messages click sent`, `messages tap sent` and `messages selected`; it never logs
+message content.
+
+### Permission watchdog
+
+After enabling protection and granting all permissions, wait up to four hours or
+reboot the device; Short Stoper re-checks the required permissions periodically.
+Disable one (for example the accessibility service) and expect an alert
+notification titled "A required setting is missing" that opens the app's
+permission screen. Re-enable the permission, open the app, and expect the alert
+to disappear.
+
 ## Verify privacy and resilience
 
 - Confirm the installed APK requests no INTERNET permission (e.g., via

@@ -1,28 +1,34 @@
 package com.shortstoper.app
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
-import android.content.pm.ApplicationInfo
+import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Path
+import android.graphics.Rect
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import androidx.core.app.NotificationCompat
-import androidx.core.app.ServiceCompat
 import com.shortstoper.app.detection.InstagramReelsDetector
 import com.shortstoper.app.detection.ShortFormDetector
 import com.shortstoper.app.detection.SnapchatSpotlightDetector
 import com.shortstoper.app.detection.YouTubeShortsDetector
 
 /**
- * The app's single accessibility service. Observes events only for the three
- * configured target packages (see res/xml/accessibility_service_config.xml),
- * dispatches each event to the matching detector, and fires the system Back
- * action with a per-package debounce to prevent loops.
+ * The app's single accessibility service. Observes window events, dispatches
+ * them to the matching short-form detector for the three target packages, and
+ * fires the system Back action with a per-package debounce to prevent loops.
+ * Instagram's selected Home tab is automatically redirected to Direct messages.
  */
 class BlockerService : AccessibilityService() {
 
@@ -46,6 +52,43 @@ class BlockerService : AccessibilityService() {
         /** Logcat tag used by debug-only diagnostics. */
         private const val TAG = "ShortStoper"
 
+        /**
+         * Shared-preferences file and key for the in-app protection master
+         * switch. [MainActivity] writes the flag when the user flips the toggle;
+         * this service reads it on every event so protection can be paused and
+         * resumed directly without touching the system accessibility setting.
+         */
+        const val PREFS_NAME = "short_stoper_prefs"
+        const val KEY_PROTECTION_ENABLED = "protection_enabled"
+
+        fun isProtectionEnabled(context: Context): Boolean =
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_PROTECTION_ENABLED, true)
+
+        fun isAccessibilityServiceEnabled(context: Context): Boolean {
+            val enabledServices = Settings.Secure.getString(
+                context.contentResolver,
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+            ) ?: return false
+            val component = ComponentName(context, BlockerService::class.java)
+            return enabledServices.split(':').any {
+                ComponentName.unflattenFromString(it) == component
+            }
+        }
+
+        fun syncForegroundService(context: Context, enabled: Boolean) {
+            val serviceIntent = Intent(context, BlockerService::class.java)
+            if (enabled && isAccessibilityServiceEnabled(context)) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(serviceIntent)
+                } else {
+                    context.startService(serviceIntent)
+                }
+            } else {
+                context.startService(serviceIntent)
+            }
+        }
+
         /** Foreground-service notification id (keeps the process alive on MIUI). */
         private const val NOTIFICATION_ID = 1
 
@@ -62,6 +105,22 @@ class BlockerService : AccessibilityService() {
          * service and get it killed.
          */
         private const val EVENT_THROTTLE_MS = 250L
+
+        private const val INSTAGRAM_PACKAGE = "com.instagram.android"
+        private const val INSTAGRAM_HOME_TAB_ID = "com.instagram.android:id/feed_tab"
+        private const val INSTAGRAM_MESSAGES_TAB_ID = "com.instagram.android:id/direct_tab"
+        private val INSTAGRAM_OTHER_TAB_IDS = arrayOf(
+            "com.instagram.android:id/search_tab",
+            "com.instagram.android:id/clips_tab",
+            "com.instagram.android:id/reels_tab",
+            "com.instagram.android:id/create_tab",
+            "com.instagram.android:id/creation_tab",
+            "com.instagram.android:id/profile_tab",
+            "com.instagram.android:id/shop_tab"
+        )
+        private const val INSTAGRAM_REDIRECT_RETRY_DELAY_MS = 600L
+        private const val INSTAGRAM_REDIRECT_GESTURE_DELAY_MS = 1500L
+        private const val INSTAGRAM_REDIRECT_MAX_NOT_READY = 5
 
         /** Text markers whose presence is counted (never the text itself). */
         private val DEBUG_MARKERS = arrayOf("shorts", "reel", "clips", "spotlight")
@@ -90,6 +149,13 @@ class BlockerService : AccessibilityService() {
     /** Last full detection pass time per package (monotonic clock). */
     private val lastProcessTimes = mutableMapOf<String, Long>()
 
+    private val instagramRedirectHandler = Handler(Looper.getMainLooper())
+    private var instagramRedirectRunnable: Runnable? = null
+    private var instagramRedirectNotReadyCount = 0
+    private var instagramRedirectClickRounds = 0
+    private var instagramRedirectLastGestureTime = 0L
+    private var instagramRedirectLastLogKey = ""
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         // Belt and braces: a malformed node tree from a third-party app must
         // never be able to take down the service (the system would then show
@@ -107,6 +173,15 @@ class BlockerService : AccessibilityService() {
         val packageName = event.packageName?.toString() ?: return
         val detector = detectors[packageName] ?: return
 
+        // Master switch: when the user turns protection OFF in the app, the
+        // service stays connected but does nothing until it is turned back on.
+        if (!isProtectionEnabled()) {
+            if (packageName == INSTAGRAM_PACKAGE) {
+                cancelInstagramRedirect()
+            }
+            return
+        }
+
         val now = SystemClock.elapsedRealtime()
 
         // Throttle: skip redundant bursts of content-changed events for the
@@ -115,7 +190,13 @@ class BlockerService : AccessibilityService() {
         if (lastProcess != null && now - lastProcess < EVENT_THROTTLE_MS) return
         lastProcessTimes[packageName] = now
 
-        val root = rootInActiveWindow ?: return
+        val root = rootInActiveWindow
+        if (root == null) {
+            if (packageName == INSTAGRAM_PACKAGE) {
+                requestInstagramRedirect()
+            }
+            return
+        }
 
         // The detector is responsible for recycling root (guaranteed via
         // try/finally inside every detector).
@@ -125,9 +206,14 @@ class BlockerService : AccessibilityService() {
             false
         }
 
-        logDebugDecision(packageName, isShortForm, now)
+        if (BuildConfig.DEBUG) {
+            logDebugDecision(packageName, isShortForm, now)
+        }
 
         if (isShortForm) {
+            if (packageName == INSTAGRAM_PACKAGE) {
+                cancelInstagramRedirect()
+            }
             // Timed cooldown (not a permanent lock): the first Back may only
             // dismiss an in-player panel (comments/likes), so we keep trying
             // every BACK_COOLDOWN_MS until the short-form screen actually exits.
@@ -144,12 +230,12 @@ class BlockerService : AccessibilityService() {
                 if (attempts >= ESCALATE_AFTER_ATTEMPTS) {
                     consecutiveBlocks[packageName] = 0
                     val ok = performGlobalAction(GLOBAL_ACTION_HOME)
-                    if (isDebuggable()) {
+                    if (BuildConfig.DEBUG) {
                         Log.d(TAG, "pkg=$packageName HOME fired ok=$ok (escalated after $attempts attempts)")
                     }
                 } else {
                     val ok = performGlobalAction(GLOBAL_ACTION_BACK)
-                    if (isDebuggable()) {
+                    if (BuildConfig.DEBUG) {
                         Log.d(TAG, "pkg=$packageName BACK fired ok=$ok (attempt $attempts)")
                     }
                 }
@@ -157,6 +243,282 @@ class BlockerService : AccessibilityService() {
         } else {
             // Left short-form: reset the escalation counter.
             consecutiveBlocks[packageName] = 0
+            if (packageName == INSTAGRAM_PACKAGE) {
+                requestInstagramRedirect()
+            }
+        }
+    }
+
+    private fun requestInstagramRedirect() {
+        if (instagramRedirectRunnable != null) return
+
+        instagramRedirectClickRounds = 0
+        instagramRedirectNotReadyCount = 0
+        scheduleInstagramRedirectAttempt()
+    }
+
+    private fun scheduleInstagramRedirectAttempt() {
+        if (instagramRedirectRunnable != null) return
+
+        val attempt = Runnable {
+            instagramRedirectRunnable = null
+            performInstagramRedirectAttempt()
+        }
+        instagramRedirectRunnable = attempt
+        instagramRedirectHandler.postDelayed(attempt, INSTAGRAM_REDIRECT_RETRY_DELAY_MS)
+    }
+
+    /**
+     * Single redirect check. While Instagram stays on a Home-like screen this
+     * reschedules itself, so the user cannot simply keep scrolling the Home
+     * feed: navigation is retried until Messages is actually selected, the
+     * user leaves Instagram, or a short-form screen takes over (the event
+     * handler cancels this loop and fires Back instead).
+     */
+    private fun performInstagramRedirectAttempt() {
+        if (!isProtectionEnabled() || !isAccessibilityServiceEnabled(this)) {
+            cancelInstagramRedirect()
+            return
+        }
+
+        val root = rootInActiveWindow
+        if (root == null) {
+            logInstagramRedirectState("no active window")
+            instagramRedirectNotReadyCount++
+            if (instagramRedirectNotReadyCount > INSTAGRAM_REDIRECT_MAX_NOT_READY) {
+                cancelInstagramRedirect()
+            } else {
+                scheduleInstagramRedirectAttempt()
+            }
+            return
+        }
+
+        try {
+            val activePackage = root.packageName?.toString()
+            if (activePackage != INSTAGRAM_PACKAGE) {
+                if (activePackage.isNullOrEmpty()) {
+                    logInstagramRedirectState("window not ready")
+                    instagramRedirectNotReadyCount++
+                    if (instagramRedirectNotReadyCount > INSTAGRAM_REDIRECT_MAX_NOT_READY) {
+                        cancelInstagramRedirect()
+                    } else {
+                        scheduleInstagramRedirectAttempt()
+                    }
+                } else {
+                    cancelInstagramRedirect()
+                }
+                return
+            }
+
+            instagramRedirectNotReadyCount = 0
+
+            // Already in Messages: nothing to do. This check also confirms
+            // that a previous click/tap actually landed.
+            if (isTabSelectedForId(root, INSTAGRAM_MESSAGES_TAB_ID)) {
+                logInstagramRedirectState("messages selected")
+                instagramRedirectClickRounds = 0
+                return
+            }
+
+            // Another tab is active (Reels, Search, Profile, ...): leave the
+            // user alone. The short-form blocker handles Reels separately.
+            if (hasOtherInstagramTabSelected(root)) {
+                logInstagramRedirectState("another tab selected")
+                cancelInstagramRedirect()
+                return
+            }
+
+            val homeSelected = isTabSelectedForId(root, INSTAGRAM_HOME_TAB_ID)
+            val homeVisible = isTabVisibleForId(root, INSTAGRAM_HOME_TAB_ID)
+            val messagesVisible = isTabVisibleForId(root, INSTAGRAM_MESSAGES_TAB_ID)
+
+            // Some Instagram versions never mark feed_tab as selected while the
+            // Home feed is showing. When no other tab is selected and both Home
+            // and Messages tabs are visible, the Home feed is effectively active.
+            val homeLike = homeSelected || (homeVisible && messagesVisible)
+            if (!homeLike) {
+                logInstagramRedirectState("no navigation bar visible")
+                instagramRedirectNotReadyCount++
+                if (instagramRedirectNotReadyCount > INSTAGRAM_REDIRECT_MAX_NOT_READY) {
+                    cancelInstagramRedirect()
+                } else {
+                    scheduleInstagramRedirectAttempt()
+                }
+                return
+            }
+
+            // Home confirmed: push the user to Messages. The first rounds use
+            // ACTION_CLICK; if navigation does not follow, escalate to an
+            // injected tap at the tab's screen coordinates, which Instagram
+            // cannot swallow while the user is scrolling.
+            instagramRedirectClickRounds++
+            val clicked = clickInstagramMessagesTab(root)
+            logInstagramRedirectState(
+                if (clicked) "messages click sent (round $instagramRedirectClickRounds)"
+                else "messages tab not clickable (round $instagramRedirectClickRounds)"
+            )
+
+            val now = SystemClock.elapsedRealtime()
+            if (instagramRedirectClickRounds >= 2 &&
+                now - instagramRedirectLastGestureTime >= INSTAGRAM_REDIRECT_GESTURE_DELAY_MS
+            ) {
+                instagramRedirectLastGestureTime = now
+                val tapped = tapInstagramMessagesTab(root)
+                logInstagramRedirectState(if (tapped) "messages tap sent" else "messages tap failed")
+            }
+            scheduleInstagramRedirectAttempt()
+        } catch (t: Exception) {
+            Log.w(TAG, "Instagram Home-to-Messages redirect failed", t)
+            scheduleInstagramRedirectAttempt()
+        } finally {
+            recycleNodeSafely(root)
+        }
+    }
+
+    private fun isTabSelected(node: AccessibilityNodeInfo): Boolean =
+        try {
+            node.isVisibleToUser && (node.isSelected || node.isChecked)
+        } catch (_: Exception) {
+            false
+        }
+
+    private fun isTabVisible(node: AccessibilityNodeInfo): Boolean =
+        try {
+            node.isVisibleToUser
+        } catch (_: Exception) {
+            false
+        }
+
+    private fun isTabSelectedForId(root: AccessibilityNodeInfo, viewId: String): Boolean {
+        val tabs = root.findAccessibilityNodeInfosByViewId(viewId).orEmpty()
+        return try {
+            tabs.any(::isTabSelected)
+        } finally {
+            tabs.forEach(::recycleNodeSafely)
+        }
+    }
+
+    private fun isTabVisibleForId(root: AccessibilityNodeInfo, viewId: String): Boolean {
+        val tabs = root.findAccessibilityNodeInfosByViewId(viewId).orEmpty()
+        return try {
+            tabs.any(::isTabVisible)
+        } finally {
+            tabs.forEach(::recycleNodeSafely)
+        }
+    }
+
+    private fun hasOtherInstagramTabSelected(root: AccessibilityNodeInfo): Boolean {
+        for (viewId in INSTAGRAM_OTHER_TAB_IDS) {
+            val tabs = root.findAccessibilityNodeInfosByViewId(viewId).orEmpty()
+            try {
+                if (tabs.any(::isTabSelected)) return true
+            } finally {
+                tabs.forEach(::recycleNodeSafely)
+            }
+        }
+        return false
+    }
+
+    private fun clickInstagramMessagesTab(root: AccessibilityNodeInfo): Boolean {
+        var clicked = false
+        try {
+            val tabs = root.findAccessibilityNodeInfosByViewId(INSTAGRAM_MESSAGES_TAB_ID).orEmpty()
+            try {
+                for (tab in tabs) {
+                    if (clickNodeOrClickableParent(tab)) {
+                        clicked = true
+                        break
+                    }
+                }
+            } finally {
+                tabs.forEach(::recycleNodeSafely)
+            }
+        } catch (t: Exception) {
+            Log.w(TAG, "Instagram Direct messages tab could not be clicked", t)
+        }
+        return clicked
+    }
+
+    /**
+     * Injects a real touch tap at the center of the visible Messages tab. Used
+     * as a fallback when ACTION_CLICK is accepted by the framework but ignored
+     * by Instagram (e.g. while the user is actively scrolling the feed).
+     */
+    private fun tapInstagramMessagesTab(root: AccessibilityNodeInfo): Boolean {
+        val tabs = root.findAccessibilityNodeInfosByViewId(INSTAGRAM_MESSAGES_TAB_ID).orEmpty()
+        return try {
+            val tab = tabs.firstOrNull(::isTabVisible) ?: return false
+            val rect = Rect()
+            val hasBounds = try {
+                tab.getBoundsInScreen(rect)
+                rect.width() > 0 && rect.height() > 0
+            } catch (_: Exception) {
+                false
+            }
+            if (!hasBounds) return false
+
+            val path = Path().apply { moveTo(rect.exactCenterX(), rect.exactCenterY()) }
+            val gesture = GestureDescription.Builder()
+                .addStroke(GestureDescription.StrokeDescription(path, 0, 80))
+                .build()
+            try {
+                dispatchGesture(gesture, null, null)
+            } catch (_: Exception) {
+                false
+            }
+        } finally {
+            tabs.forEach(::recycleNodeSafely)
+        }
+    }
+
+    private fun logInstagramRedirectState(state: String) {
+        if (!BuildConfig.DEBUG || state == instagramRedirectLastLogKey) return
+        instagramRedirectLastLogKey = state
+        Log.d(TAG, "Instagram redirect: $state")
+    }
+
+    private fun cancelInstagramRedirect() {
+        instagramRedirectRunnable?.let(instagramRedirectHandler::removeCallbacks)
+        instagramRedirectRunnable = null
+        instagramRedirectNotReadyCount = 0
+        instagramRedirectClickRounds = 0
+        instagramRedirectLastLogKey = ""
+    }
+
+    private fun clickNodeOrClickableParent(node: AccessibilityNodeInfo): Boolean {
+        var current: AccessibilityNodeInfo? = node
+        var ownsCurrent = false
+        try {
+            repeat(8) {
+                val candidate = current ?: return false
+                val clicked = try {
+                    candidate.isVisibleToUser &&
+                        candidate.isClickable &&
+                        candidate.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                } catch (_: Exception) {
+                    false
+                }
+                if (clicked) return true
+
+                val parent = try {
+                    candidate.parent
+                } catch (_: Exception) {
+                    null
+                }
+                if (ownsCurrent) recycleNodeSafely(candidate)
+                current = parent
+                ownsCurrent = parent != null
+            }
+            return false
+        } finally {
+            if (ownsCurrent) current?.let(::recycleNodeSafely)
+        }
+    }
+
+    private fun recycleNodeSafely(node: AccessibilityNodeInfo) {
+        try {
+            node.recycle()
+        } catch (_: Exception) {
         }
     }
 
@@ -168,8 +530,6 @@ class BlockerService : AccessibilityService() {
      * is ever logged.
      */
     private fun logDebugDecision(packageName: String, isShortForm: Boolean, now: Long) {
-        if (!isDebuggable()) return
-
         val last = debugLogTimes[packageName]
         if (last != null && now - last < DEBUG_LOG_INTERVAL_MS) return
         debugLogTimes[packageName] = now
@@ -249,58 +609,89 @@ class BlockerService : AccessibilityService() {
         }
     }
 
-    private fun isDebuggable(): Boolean =
-        (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    /** Reads the in-app master switch (defaults to ON). */
+    private fun isProtectionEnabled(): Boolean =
+        BlockerService.isProtectionEnabled(this)
 
     override fun onInterrupt() {
-        // Required no-op override; no state to clean up.
+        cancelInstagramRedirect()
     }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        cancelInstagramRedirect()
         lastActionTimes.clear()
         consecutiveBlocks.clear()
         lastProcessTimes.clear()
-        debugLogTimes.clear()
+        if (BuildConfig.DEBUG) {
+            debugLogTimes.clear()
+        }
 
         // Promote the service to a foreground service so aggressive OEM process
         // killers (MIUI/HyperOS "SwipeUpClean", EMUI, etc.) do not kill the
         // process and silently stop the accessibility service with it.
-        promoteToForeground()
+        if (isProtectionEnabled()) {
+            promoteToForeground()
+        }
 
-        if (isDebuggable()) {
+        if (BuildConfig.DEBUG) {
             Log.d(TAG, "service connected")
         }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!isProtectionEnabled() || !isAccessibilityServiceEnabled(this)) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelfResult(startId)
+            return START_NOT_STICKY
+        }
+
+        // START_STICKY lets the system retry the service after process reclaim.
+        promoteToForeground()
+        return START_STICKY
     }
 
     /**
      * Runs the service as a foreground service with a minimal, ongoing
      * notification. This is the most reliable defense against MIUI killing the
      * process when the app is swiped away from Recents or reclaimed in the
-     * background. On devices where [ServiceCompat.startForeground] is rejected
-     * the accessibility service still works normally — it is just less
-     * protected from OEM process killers.
+     * background. If Android rejects the typed foreground start, the service
+     * retries with the legacy overload.
      */
     private fun promoteToForeground() {
         try {
             createNotificationChannel()
-            val notification = NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
+            val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Notification.Builder(this, NOTIFICATION_CHANNEL_ID)
+            } else {
+                Notification.Builder(this)
+            }
+            val notification = builder
                 .setSmallIcon(R.drawable.ic_stat_protect)
                 .setContentTitle(getString(R.string.notification_title))
                 .setContentText(getString(R.string.notification_text))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
-                .setCategory(NotificationCompat.CATEGORY_SERVICE)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setCategory(Notification.CATEGORY_SERVICE)
+                .setPriority(Notification.PRIORITY_LOW)
                 .build()
 
-            val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                } else {
+                    0
+                }
+                try {
+                    startForeground(NOTIFICATION_ID, notification, type)
+                } catch (t: Throwable) {
+                    Log.w(TAG, "typed startForeground failed, retrying without type", t)
+                    startForeground(NOTIFICATION_ID, notification)
+                }
             } else {
-                0
+                startForeground(NOTIFICATION_ID, notification)
             }
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
         } catch (t: Throwable) {
             Log.w(TAG, "could not promote to foreground service", t)
         }
@@ -321,6 +712,7 @@ class BlockerService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        cancelInstagramRedirect()
         try {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } catch (_: Exception) {

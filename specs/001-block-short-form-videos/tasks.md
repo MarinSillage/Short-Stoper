@@ -23,7 +23,7 @@
 - [X] T001 Create Android project directory structure per plan.md: `app/`, `app/src/main/java/com/shortstoper/app/`, `app/src/main/java/com/shortstoper/app/detection/`, `app/src/main/res/{layout,values,xml,drawable,mipmap-*/}`.
 - [X] T002 Create root Gradle Kotlin DSL files: `settings.gradle.kts` (include `:app`, pluginManagement with google/mavenCentral), root `build.gradle.kts` (plugin declarations only), and `gradle.properties`.
 - [X] T003 [P] Create `local.properties` pointing `sdk.dir` at the Android SDK; add Gradle wrapper files `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.properties`, and `gradle/wrapper/gradle-wrapper.jar`.
-- [X] T004 Create `app/build.gradle.kts`: Android application plugin + Kotlin plugin, `compileSdk 34`, `minSdk 24`, `targetSdk 34`, dependencies limited to `androidx.appcompat` and `androidx.core-ktx` (no Compose, no networking, no analytics).
+- [X] T004 Create `app/build.gradle.kts`: Android application plugin + Kotlin plugin, `compileSdk 36`, `minSdk 24`, `targetSdk 36`, Android platform APIs only (no third-party runtime libraries, Compose, networking, or analytics).
 
 ---
 
@@ -165,3 +165,15 @@ Task: "Create SnapchatSpotlightDetector.kt ..."
 - Commit after each task or logical group.
 - Stop at any checkpoint to validate a story independently.
 - The constitution (I-VII) governs all tasks: XML only, one activity + one service, per-package debounce 800-1000ms, node recycling, zero network, null-safety, one-time battery prompt.
+
+---
+
+## Phase 7: User Story 4 - Redirect Instagram Home to Direct Messages
+
+**Purpose**: Prevent access to Instagram's Home feed while keeping the inbox usable.
+
+- [X] T018 [US4] Update `app/src/main/java/com/shortstoper/app/BlockerService.kt` to detect Instagram's selected Home tab and activate its Direct messages tab using accessibility node IDs, with cooldown and guaranteed node recycling; do not inspect message contents.
+- [X] T019 [P] [US4] Update the accessibility disclosure in `app/src/main/res/values/strings.xml`, project documentation, and the feature specification/contracts to describe the Home-to-Messages redirect and privacy boundary.
+- [X] T020 [US4] Build debug and release APKs and attempt device validation; record when no Android device is available for manual verification.
+- [X] T021 [US4] Harden the Instagram redirect in `BlockerService.kt`: replace burst-and-cooldown retries with a continuous loop while a Home-like screen is visible (Home selected, or no other known tab selected with Home and Messages visible), confirm Messages is selected before stopping, and fall back to a `dispatchGesture` tap on the Messages tab when accessibility clicks are ignored during scrolling.
+- [X] T022 [US4] Add `PermissionWatchdog.kt` (AlarmManager-driven check routed through `BootReceiver`, plus in-app checks) that posts an alert notification when a required permission (accessibility, battery, notifications) is missing and removes it when restored; update manifest, strings, README, spec, contracts, quickstart.

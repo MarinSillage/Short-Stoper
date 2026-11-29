@@ -8,17 +8,18 @@
 
 Build a single-activity Android app that silently monitors YouTube, Instagram, and
 Snapchat via one AccessibilityService, automatically fires the system Back action to
-exit Shorts/Reels/Spotlight screens, and provides a minimal dashboard to enable
+exit Shorts/Reels/Spotlight screens, and redirects Instagram's Home tab to Direct
+messages while protection is enabled. It provides a minimal dashboard to enable
 monitoring and reflect its live status. Detection is isolated per platform behind a
 common `ShortFormDetector` interface so new platforms can be added without touching
 existing ones. The app is fully offline (no INTERNET permission), uses plain XML
-layouts (no Compose), and ships as a sideloaded debug APK.
+layouts (no Compose), and ships as a sideloaded APK.
 
 ## Technical Context
 
 **Language/Version**: Kotlin (JVM target for Android)
 
-**Primary Dependencies**: Kotlin stdlib; AndroidX `appcompat` and `core-ktx` only.
+**Primary Dependencies**: Kotlin stdlib supplied by the Kotlin plugin; Android platform APIs only, with no third-party runtime libraries.
 No Compose, no networking, no analytics libraries.
 
 **Storage**: `SharedPreferences` for a single "battery prompt shown" flag. No other
@@ -48,7 +49,7 @@ Kotlin source files; one activity + one accessibility service.
 
 | Principle | Status | Notes |
 |-----------|--------|-------|
-| I. Ultra-Minimalism | PASS | XML layouts only; no Compose; minimal AndroidX deps. |
+| I. Ultra-Minimalism | PASS | XML layouts only; no Compose; native Android UI and no third-party runtime dependencies. |
 | II. Single-Activity, Single-Service | PASS | Exactly `MainActivity` + `BlockerService`. |
 | III. Modular Detection | PASS | `ShortFormDetector` interface + one detector per platform. |
 | IV. Performance & Safety | PASS | 800-1000ms per-package debounce; node recycling; try/finally. |
