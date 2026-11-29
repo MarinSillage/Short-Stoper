@@ -140,3 +140,13 @@ If Short-Stoper gave you some time back, **a ⭐ helps other people find it.**
 ## 📄 License
 
 [MIT](LICENSE): free to use, modify and share.
+
+## 📈 Star history
+
+<a href="https://star-history.com/#MarinSillage/Short-Stoper&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=MarinSillage/Short-Stoper&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=MarinSillage/Short-Stoper&type=Date" />
+    <img src="https://api.star-history.com/svg?repos=MarinSillage/Short-Stoper&type=Date" alt="Star history chart" width="600" />
+  </picture>
+</a>
