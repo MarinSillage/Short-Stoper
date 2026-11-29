@@ -140,9 +140,3 @@ Si Short-Stoper vous a rendu du temps, **une ⭐ aide d'autres personnes à le t
 ## 📄 Licence
 
 [MIT](LICENSE) : libre d'utiliser, de modifier et de partager.
-
-## 📈 Historique des étoiles
-
-<a href="https://star-history.com/#MarinSillage/Short-Stoper&Date">
-  <img src="https://api.star-history.com/svg?repos=MarinSillage/Short-Stoper&type=Date" alt="Graphique de l'historique des étoiles" width="600" />
-</a>
