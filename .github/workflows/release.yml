@@ -1,7 +1,9 @@
 name: Release
 
-# Push a tag such as v1.5 and this builds the signed APK and publishes it
-# as a GitHub release (Saule.apk, plus Short-Stoper.apk for old links).
+# Raise versionName in app/build.gradle.kts and push to main (or push a
+# tag such as v1.5): this builds the signed APK and publishes it as the
+# GitHub release v<versionName> (Saule.apk, plus Short-Stoper.apk for old
+# links). If that release already exists, nothing happens.
 #
 # The APK must be signed with the same key as every earlier release, or
 # phones that already have the app refuse the update. That key lives in
@@ -13,12 +15,14 @@ name: Release
 
 on:
   push:
+    branches: [main]
+    paths: [app/build.gradle.kts, .github/workflows/release.yml]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to (re)publish, e.g. v1.5"
-        required: true
+        description: "Tag to (re)publish, e.g. v1.5 (empty: v<versionName>)"
+        required: false
 
 permissions:
   contents: write
@@ -30,21 +34,40 @@ env:
 jobs:
   release:
     runs-on: ubuntu-latest
-    env:
-      TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
 
+      - name: Work out the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          NAME=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"(.*)".*/\1/')
+          if [ -n "$INPUT_TAG" ]; then TAG="$INPUT_TAG"
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then TAG="$GITHUB_REF_NAME"
+          else TAG="v$NAME"; fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          SKIP=false
+          if [ "$GITHUB_REF_TYPE" = branch ] && [ -z "$INPUT_TAG" ] && gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists, nothing to do."
+            SKIP=true
+          fi
+          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-java@v4
+        if: steps.version.outputs.skip != 'true'
         with:
           distribution: temurin
           java-version: "17"
 
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.version.outputs.skip != 'true'
 
       - name: Restore the signing key
+        if: steps.version.outputs.skip != 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -66,11 +89,13 @@ jobs:
           } > keystore.properties
 
       - name: Build the release APK
+        if: steps.version.outputs.skip != 'true'
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
 
       - name: Check the signature matches earlier releases
+        if: steps.version.outputs.skip != 'true'
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
@@ -85,6 +110,7 @@ jobs:
           cp "$APK" Short-Stoper.apk
 
       - name: Publish the release
+        if: steps.version.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -94,7 +120,7 @@ jobs:
             gh release upload "$TAG" Saule.apk Short-Stoper.apk --clobber
           else
             gh release create "$TAG" Saule.apk Short-Stoper.apk \
-              --title "Saule ${TAG}" --notes-file "$NOTES" --latest
+              --target "$GITHUB_SHA" --title "Saule ${TAG}" --notes-file "$NOTES" --latest
           fi
 
       - name: Remove the signing key
