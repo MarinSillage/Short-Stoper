@@ -8,9 +8,7 @@
 
     <string name="section_permissions">Réglages</string>
     <string name="btn_restricted_settings">Paramètres restreints</string>
-    <string name="hint_restricted_settings">Ouvre les infos de l\'app, touche le menu ⋮, puis Autoriser les paramètres restreints.</string>
     <string name="btn_accessibility">Service d\'accessibilité</string>
-    <string name="hint_accessibility_wait">Ouvre la page Accessibilité de Saule. La confirmation peut prendre une dizaine de secondes.</string>
     <string name="btn_autostart">Lancement d\'applications</string>
     <string name="btn_battery">Batterie sans restriction</string>
     <string name="btn_notifications">Notifications</string>
@@ -41,7 +39,6 @@
     <string name="wd_fix_notifications">Autorise les notifications pour recevoir ces alertes.</string>
     <string name="wd_post_notifications">L\'autorisation des notifications a été retirée</string>
 
-    <string name="hint_autostart">Huawei et Honor : choisis Gérer manuellement et garde les trois interrupteurs activés. Sans ça, les alertes ne peuvent pas t\'arriver quand l\'app est fermée.</string>
 
     <string name="stats_link">Stats ›</string>
     <string name="stats_back">‹ Protection</string>

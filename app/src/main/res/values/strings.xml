@@ -8,9 +8,7 @@
     <string name="section_permissions">Permissions</string>
 
     <string name="btn_restricted_settings">Restricted settings</string>
-    <string name="hint_restricted_settings">Open app info, tap the ⋮ menu, then Allow restricted settings.</string>
     <string name="btn_accessibility">Accessibility service</string>
-    <string name="hint_accessibility_wait">Opens Saule\'s own Accessibility page. You may need to wait about 10 seconds for the confirmation.</string>
     <string name="btn_autostart">App launch / Auto-start</string>
     <string name="btn_battery">Battery — No restrictions</string>
     <string name="btn_notifications">Notifications</string>
@@ -44,7 +42,6 @@
     <string name="wd_notifications">Notifications are blocked</string>
     <string name="wd_fix_notifications">Allow notifications to receive these alerts.</string>
     <string name="wd_post_notifications">Notification permission was revoked</string>
-    <string name="hint_autostart">Huawei and Honor: choose Manage manually and keep the three switches on. Without it, alerts cannot reach you while the app is closed.</string>
 
     <!-- Statistics page (swipe left from the main screen) -->
     <string name="stats_link">Stats ›</string>

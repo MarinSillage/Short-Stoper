@@ -13,6 +13,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.View
+import android.view.WindowInsets
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
@@ -30,6 +32,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        keepClearOfSystemBars(findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0))
 
         toggle = findViewById(R.id.switch_blocker)
         toggle.isChecked = isProtectionEnabled()
@@ -357,6 +360,24 @@ class MainActivity : Activity() {
             PackageManager.PERMISSION_GRANTED
         ) return
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_PERMISSION_REQUEST)
+    }
+
+    /**
+     * Android 15+ draws apps edge to edge: without this the Stats and
+     * Protection links sit under the status bar and the page dots under
+     * the gesture bar.
+     */
+    private fun keepClearOfSystemBars(root: View) {
+        // Before Android 15 the window already stops at the system bars.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+            )
+            view.setPadding(view.paddingLeft, bars.top, view.paddingRight, bars.bottom)
+            insets
+        }
+        root.requestApplyInsets()
     }
 
     companion object {
