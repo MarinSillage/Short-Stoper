@@ -44,4 +44,21 @@
     <string name="wd_notifications">Notifications are blocked</string>
     <string name="wd_fix_notifications">Allow notifications to receive these alerts.</string>
     <string name="wd_post_notifications">Notification permission was revoked</string>
+    <string name="hint_autostart">Huawei and Honor: choose Manage manually and keep the three switches on. Without it, alerts cannot reach you while the app is closed.</string>
+
+    <!-- Statistics page (swipe left from the main screen) -->
+    <string name="stats_link">Stats ›</string>
+    <string name="stats_back">‹ Protection</string>
+    <string name="stats_today">TODAY</string>
+    <string name="stats_zero">0 min</string>
+    <string name="stats_caption">on YouTube, Instagram, TikTok, Snapchat and Facebook</string>
+    <string name="stats_average">Daily average over 7 days: %1$s</string>
+    <string name="stats_by_app">BY APP</string>
+    <string name="stats_week">LAST 7 DAYS</string>
+    <string name="stats_access_title">Allow usage access</string>
+    <string name="stats_access_body">Android asks for your OK before showing how long you spend in each app. It is calculated on your phone and never leaves it.</string>
+    <string name="stats_access_button">Open usage access settings</string>
+    <string name="stats_footer">Calculated on your phone. Nothing is sent.</string>
+    <string name="duration_hm">%1$d h %2$02d</string>
+    <string name="duration_m">%1$d min</string>
 </resources>

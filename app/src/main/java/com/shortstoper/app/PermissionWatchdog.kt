@@ -6,6 +6,9 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.job.JobInfo
+import android.app.job.JobScheduler
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -15,12 +18,19 @@ import android.os.SystemClock
 import android.util.Log
 
 /**
- * Periodically verifies the settings the blocker depends on and posts one
- * high-priority notification when any of them is missing. The check is
- * driven by AlarmManager through [BootReceiver] every 15 minutes, so it also
- * runs when the app is not open — including when the accessibility service
- * itself has been disabled and can no longer react on its own. The service
- * additionally triggers an immediate check when Android unbinds it.
+ * Verifies the settings the blocker depends on and posts one high-priority
+ * notification when any of them is missing.
+ *
+ * The check must also run while the app is closed, which is exactly when OEM
+ * ROMs (EMUI/HarmonyOS, MIUI) are most aggressive. It is therefore driven by
+ * three independent triggers, so that one of them still gets through when the
+ * others are suppressed:
+ *  1. The accessibility service posts the alert itself, at once, when Android
+ *     unbinds it ([BlockerService.onUnbind]), without waiting for the setting
+ *     to be updated.
+ *  2. A persisted JobScheduler job every 15 minutes ([WatchdogJobService]).
+ *  3. A chain of one-shot `setAndAllowWhileIdle` alarms handled by
+ *     [BootReceiver], re-armed after every check.
  */
 object PermissionWatchdog {
 
@@ -33,13 +43,14 @@ object PermissionWatchdog {
     private const val KEY_LAST_POSTED_AT = "watchdog_last_posted_at"
     private const val CHANNEL_ID = "warnings"
     private const val NOTIFICATION_ID = 2
+    private const val JOB_ID = 4242
 
     /**
      * How often the background check runs. A lost permission silently turns
      * the blocker off, so the user must hear about it within minutes, not hours.
-     * The check itself is a few cheap system lookups.
+     * 15 minutes is also the shortest period JobScheduler accepts.
      */
-    private const val CHECK_INTERVAL_MS = AlarmManager.INTERVAL_FIFTEEN_MINUTES
+    private const val CHECK_INTERVAL_MS = 15 * 60 * 1000L
 
     /** A dismissed alert comes back at most this often while the problem stays. */
     private const val REMIND_INTERVAL_MS = 60 * 60 * 1000L
@@ -58,35 +69,43 @@ object PermissionWatchdog {
         )
 
     /**
-     * Schedules the repeating background check (idempotent). Uses a wakeup
-     * alarm so the check also runs while the screen is off; Doze still batches
-     * it into maintenance windows, which keeps the battery cost negligible.
+     * Arms the background checks (idempotent): the periodic JobScheduler job
+     * and the next alarm of the chain.
      */
     fun schedule(context: Context) {
+        scheduleJob(context)
+        scheduleNextAlarm(context, CHECK_INTERVAL_MS, REQUEST_REPEATING)
+    }
+
+    /**
+     * Persisted periodic job. JobScheduler is run by the system, not by this
+     * process, and survives reboots (setPersisted), so it fires even when the
+     * app has been closed for hours.
+     */
+    private fun scheduleJob(context: Context) {
         try {
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            alarmManager.setInexactRepeating(
-                AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                SystemClock.elapsedRealtime() + CHECK_INTERVAL_MS,
-                CHECK_INTERVAL_MS,
-                checkIntent(context, REQUEST_REPEATING)
-            )
+            val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
+            if (scheduler.allPendingJobs.any { it.id == JOB_ID }) return
+            val job = JobInfo.Builder(JOB_ID, ComponentName(context, WatchdogJobService::class.java))
+                .setPeriodic(CHECK_INTERVAL_MS)
+                .setPersisted(true)
+                .build()
+            scheduler.schedule(job)
         } catch (t: Throwable) {
-            Log.w(TAG, "watchdog schedule failed", t)
+            Log.w(TAG, "watchdog job schedule failed", t)
         }
     }
 
     /**
-     * Runs one extra check shortly from now, even if this process dies in the
-     * meantime. Used when the accessibility service is being torn down: at that
-     * moment Android may not have updated the setting yet, and the process is
-     * often killed right after.
+     * One alarm of the chain. A one-shot `setAndAllowWhileIdle` is delivered
+     * during Doze, unlike `setInexactRepeating`, which EMUI and Doze can defer
+     * for hours. The chain is re-armed by [onAlarm].
      */
-    fun scheduleSoonCheck(context: Context, delayMs: Long) {
+    private fun scheduleNextAlarm(context: Context, delayMs: Long, requestCode: Int) {
         try {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val triggerAt = SystemClock.elapsedRealtime() + delayMs
-            val pending = checkIntent(context, REQUEST_ONE_SHOT)
+            val pending = checkIntent(context, requestCode)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pending
@@ -95,19 +114,40 @@ object PermissionWatchdog {
                 alarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pending)
             }
         } catch (t: Throwable) {
-            Log.w(TAG, "watchdog one-shot schedule failed", t)
+            Log.w(TAG, "watchdog alarm schedule failed", t)
         }
+    }
+
+    /**
+     * Runs one extra check shortly from now, even if this process dies in the
+     * meantime. Used when the accessibility service is being torn down.
+     */
+    fun scheduleSoonCheck(context: Context, delayMs: Long) {
+        scheduleNextAlarm(context, delayMs, REQUEST_ONE_SHOT)
+    }
+
+    /** Called by [BootReceiver] when an alarm of the chain fires. */
+    fun onAlarm(context: Context) {
+        runCheck(context, force = false)
+        scheduleNextAlarm(context, CHECK_INTERVAL_MS, REQUEST_REPEATING)
+        scheduleJob(context)
     }
 
     /**
      * Posts or removes the warning notification. The alert is posted when the
      * set of missing permissions changes, and posted again (at most once per
      * [REMIND_INTERVAL_MS]) if the user dismissed it without fixing anything.
+     *
      * [force] reposts unconditionally (used after boot, when Android has
      * dropped the previous notification).
+     *
+     * [assumeAccessibilityOff] is set by the accessibility service while it is
+     * being unbound: at that moment Android has not always updated the
+     * setting yet, so reading it would wrongly report the service as enabled
+     * and no alert would be shown until the app is opened again.
      */
-    fun runCheck(context: Context, force: Boolean) {
-        val missing = collectMissing(context)
+    fun runCheck(context: Context, force: Boolean, assumeAccessibilityOff: Boolean = false) {
+        val missing = collectMissing(context, assumeAccessibilityOff)
         val key = missing.joinToString("|") { it.label }
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -168,13 +208,13 @@ object PermissionWatchdog {
         }
     }
 
-    private fun collectMissing(context: Context): List<Missing> {
+    private fun collectMissing(context: Context, assumeAccessibilityOff: Boolean): List<Missing> {
         // Protection OFF is an intentional user choice, not a lost permission.
         if (!BlockerService.isProtectionEnabled(context)) return emptyList()
 
         val out = mutableListOf<Missing>()
 
-        if (!BlockerService.isAccessibilityServiceEnabled(context)) {
+        if (assumeAccessibilityOff || !BlockerService.isAccessibilityServiceEnabled(context)) {
             out += Missing(
                 context.getString(R.string.wd_accessibility),
                 context.getString(R.string.wd_fix_accessibility)

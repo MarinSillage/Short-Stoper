@@ -19,7 +19,8 @@ class BootReceiver : BroadcastReceiver() {
         val action = intent?.action ?: return
 
         if (action == PermissionWatchdog.ACTION_CHECK) {
-            PermissionWatchdog.runCheck(context, force = false)
+            // Runs the check and re-arms the next alarm of the chain.
+            PermissionWatchdog.onAlarm(context)
             return
         }
 
