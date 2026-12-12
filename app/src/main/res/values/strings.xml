@@ -32,7 +32,7 @@
     <string name="notification_channel_name">Protection active</string>
     <string name="notification_title">Saule active</string>
     <string name="notification_text">Shorts, Reels, TikTok and Spotlight are blocked automatically.</string>
-    <string name="fgs_subtype">Accessibility service that automatically closes short-form content</string>
+    <string name="fgs_subtype" translatable="false">Accessibility service that automatically closes short-form content</string>
 
     <!-- Permission watchdog (posted when a required setting is missing) -->
     <string name="watchdog_channel_name">Alerts</string>

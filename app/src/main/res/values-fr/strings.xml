@@ -30,7 +30,6 @@
     <string name="notification_channel_name">Protection active</string>
     <string name="notification_title">Saule est actif</string>
     <string name="notification_text">Les Shorts, Reels, TikTok et Spotlight sont fermés automatiquement.</string>
-    <string name="fgs_subtype">Service d\'accessibilité qui ferme automatiquement les vidéos courtes</string>
 
     <string name="watchdog_channel_name">Alertes</string>
     <string name="watchdog_title">Un réglage nécessaire manque</string>
