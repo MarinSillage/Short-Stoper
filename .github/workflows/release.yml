@@ -1,0 +1,102 @@
+name: Release
+
+# Push a tag such as v1.5 and this builds the signed APK and publishes it
+# as a GitHub release (Saule.apk, plus Short-Stoper.apk for old links).
+#
+# The APK must be signed with the same key as every earlier release, or
+# phones that already have the app refuse the update. That key lives in
+# four repository secrets (Settings > Secrets and variables > Actions):
+#   KEYSTORE_BASE64    the .jks file, base64-encoded
+#   KEYSTORE_PASSWORD  storePassword from keystore.properties
+#   KEY_ALIAS          keyAlias from keystore.properties
+#   KEY_PASSWORD       keyPassword from keystore.properties
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)publish, e.g. v1.5"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  # SHA-256 of the certificate that signed v1.0 to v1.4.
+  EXPECTED_CERT: aef62e575b62c595171542905f202b69f7ad2ea2171852c1007b940d12b243d5
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Secret $v is missing. Add it under Settings > Secrets and variables > Actions, then re-run this workflow."
+              exit 1
+            fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: Build the release APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Check the signature matches earlier releases
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt
+          GOT=$(grep -m1 'certificate SHA-256 digest' certs.txt | awk '{print $NF}')
+          WANT=$(echo "$EXPECTED_CERT" | tr -d ' ')
+          if [ "$GOT" != "$WANT" ]; then
+            echo "::error::APK is signed with $GOT, expected $WANT. Phones with Saule installed could not update."
+            exit 1
+          fi
+          cp "$APK" Saule.apk
+          cp "$APK" Short-Stoper.apk
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES=.github/release-notes/$TAG.md
+          [ -f "$NOTES" ] || { echo "Saule $TAG" > /tmp/notes.md; NOTES=/tmp/notes.md; }
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" Saule.apk Short-Stoper.apk --clobber
+          else
+            gh release create "$TAG" Saule.apk Short-Stoper.apk \
+              --title "Saule ${TAG}" --notes-file "$NOTES" --latest
+          fi
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f keystore.properties "$RUNNER_TEMP/release.jks"
