@@ -3,8 +3,6 @@
     <string name="app_name">Saule</string>
     <string name="accessibility_service_description">Recognizes and closes short-form content using screen structure and accessible labels. When Instagram Home is selected, it opens Direct messages; when the TikTok video feed opens, it switches to TikTok Messages. Screen information is processed locally and never saved or sent.</string>
 
-    <string name="title_free_your_mind">Keep your social life.</string>
-    <string name="subtitle">Drop the addictive feeds. Shorts, Reels, TikTok and Spotlight close on their own; your messages and friends stay.</string>
     <string name="section_permissions">Permissions</string>
 
     <string name="btn_restricted_settings">Restricted settings</string>
@@ -18,7 +16,6 @@
     <string name="status_not_protected">Protection is OFF</string>
     <string name="status_accessibility_off">Enable Accessibility to activate protection</string>
 
-    <string name="logo_content_description">Saule logo</string>
 
     <!-- Accessibility consent (shown before enabling the service) -->
     <string name="consent_title">Before you enable</string>

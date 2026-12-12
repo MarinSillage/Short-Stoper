@@ -3,8 +3,6 @@
     <string name="app_name">Saule</string>
     <string name="accessibility_service_description">Reconnaît et ferme les vidéos courtes à partir de la structure de l\'écran et des libellés d\'accessibilité. Quand l\'accueil d\'Instagram est affiché, ouvre les messages privés ; quand le fil vidéo de TikTok s\'ouvre, bascule sur les messages TikTok. Les informations de l\'écran sont traitées sur le téléphone, jamais enregistrées ni envoyées.</string>
 
-    <string name="title_free_your_mind">Garde ta vie sociale.</string>
-    <string name="subtitle">Supprime tes addictions. Les Shorts, Reels, TikTok et Spotlight se ferment seuls ; tes messages et tes amis restent.</string>
 
     <string name="section_permissions">Réglages</string>
     <string name="btn_restricted_settings">Paramètres restreints</string>
@@ -17,7 +15,6 @@
     <string name="status_protected">Protection activée</string>
     <string name="status_not_protected">Protection désactivée</string>
     <string name="status_accessibility_off">Active l\'accessibilité pour lancer la protection</string>
-    <string name="logo_content_description">Logo de Saule</string>
 
     <string name="consent_title">Avant d\'activer</string>
     <string name="consent_body">Saule utilise le service d\'accessibilité d\'Android pour détecter et fermer les vidéos courtes (YouTube Shorts, Reels Instagram et Facebook, TikTok et Snapchat Spotlight). Quand l\'onglet Accueil d\'Instagram est sélectionné, l\'app ouvre automatiquement les messages privés ; quand le fil vidéo de TikTok s\'ouvre, elle bascule sur les messages TikTok.\n\nCe que l\'app consulte : la structure de l\'écran (identifiants d\'interface, types d\'éléments), l\'état des onglets et quelques libellés d\'accessibilité qui servent à reconnaître un écran de vidéos courtes. Pour les redirections Instagram et TikTok, elle vérifie seulement les onglets de navigation ; elle ne lit pas le contenu des messages.\n\nCes informations sont traitées uniquement sur ton téléphone, en temps réel. Saule n\'enregistre ni ne transmet aucun message, mot de passe ou contenu d\'écran. L\'app n\'a pas accès à internet et n\'envoie rien.</string>
