@@ -24,6 +24,8 @@ class MainActivity : Activity() {
 
     private lateinit var toggle: Switch
     private lateinit var protectionStatus: TextView
+    private lateinit var pager: PagerScrollView
+    private lateinit var statsPage: StatsPage
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,6 +34,18 @@ class MainActivity : Activity() {
         toggle = findViewById(R.id.switch_blocker)
         toggle.isChecked = isProtectionEnabled()
         protectionStatus = findViewById(R.id.txt_protection_status)
+
+        // Two pages: protection settings, then statistics (swipe left).
+        pager = findViewById(R.id.pager)
+        statsPage = StatsPage(this)
+        pager.onPageChanged = { page ->
+            updateDots(page)
+            if (page == PAGE_STATS) statsPage.refresh()
+        }
+        findViewById<TextView>(R.id.btn_open_stats).setOnClickListener { pager.setPage(PAGE_STATS) }
+        findViewById<TextView>(R.id.btn_back_to_protection).setOnClickListener {
+            pager.setPage(PAGE_SETUP)
+        }
 
         findViewById<Button>(R.id.btn_restricted_settings).setOnClickListener { openAppDetails() }
         findViewById<Button>(R.id.btn_accessibility).setOnClickListener {
@@ -65,6 +79,17 @@ class MainActivity : Activity() {
         refreshPermissionIndicators()
         // Clears the alert notification once every missing permission is fixed.
         PermissionWatchdog.runCheck(this, force = false)
+        // Back from the usage-access screen: show the numbers right away.
+        if (pager.currentPage == PAGE_STATS) statsPage.refresh()
+    }
+
+    private fun updateDots(page: Int) {
+        findViewById<android.view.View>(R.id.dot_0).setBackgroundResource(
+            if (page == PAGE_SETUP) R.drawable.dot_active else R.drawable.dot_inactive
+        )
+        findViewById<android.view.View>(R.id.dot_1).setBackgroundResource(
+            if (page == PAGE_STATS) R.drawable.dot_active else R.drawable.dot_inactive
+        )
     }
 
     /**
@@ -162,13 +187,53 @@ class MainActivity : Activity() {
     }
 
     private fun openAutoStartSettings() {
-        // MIUI/HyperOS auto-start screen first; generic app details as fallback.
+        // The OEM "auto-start / app launch" screen, then app details as fallback.
+        // On Huawei and Honor this is "App launch": the user must switch Short
+        // Stoper to "Manage manually" and keep auto-launch, secondary launch and
+        // run in background on, otherwise EMUI blocks the background permission
+        // check while the app is closed.
         val candidates = listOf(
             Intent("miui.intent.action.OP_AUTO_START"),
             Intent().setComponent(
                 ComponentName(
                     "com.miui.securitycenter",
                     "com.miui.permcenter.autostart.AutoStartManagementActivity"
+                )
+            ),
+            Intent().setComponent(
+                ComponentName(
+                    "com.huawei.systemmanager",
+                    "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"
+                )
+            ),
+            Intent().setComponent(
+                ComponentName(
+                    "com.huawei.systemmanager",
+                    "com.huawei.systemmanager.appcontrol.activity.StartupAppControlActivity"
+                )
+            ),
+            Intent().setComponent(
+                ComponentName(
+                    "com.huawei.systemmanager",
+                    "com.huawei.systemmanager.optimize.process.ProtectActivity"
+                )
+            ),
+            Intent().setComponent(
+                ComponentName(
+                    "com.hihonor.systemmanager",
+                    "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"
+                )
+            ),
+            Intent().setComponent(
+                ComponentName(
+                    "com.coloros.safecenter",
+                    "com.coloros.safecenter.permission.startup.StartupAppListActivity"
+                )
+            ),
+            Intent().setComponent(
+                ComponentName(
+                    "com.vivo.permissionmanager",
+                    "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"
                 )
             )
         )
@@ -295,6 +360,8 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        private const val PAGE_SETUP = 0
+        private const val PAGE_STATS = 1
         private const val KEY_BATTERY_PROMPT_SHOWN = "battery_prompt_shown"
         private const val KEY_AUTOSTART_TAPPED = "autostart_tapped"
         private const val KEY_CONSENT_ACCEPTED = "consent_accepted"

@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#8B5CF6</color>
-    <color name="accent">#22D3EE</color>
-    <color name="background">#14121F</color>
-    <color name="surface_stroke">#2C2840</color>
-    <color name="text_primary">#FFFFFF</color>
-    <color name="text_secondary">#B8B4C9</color>
-    <color name="text_muted">#7A7690</color>
-    <color name="success">#34D399</color>
-    <color name="launcher_background">#14121F</color>
+    <!-- Saule palette: white paper, willow sage, deep green ink. -->
+    <color name="primary">#5E7D5B</color>
+    <color name="accent">#9DB98A</color>
+    <color name="background">#FFFFFF</color>
+    <color name="surface">#EEF3EA</color>
+    <color name="surface_stroke">#E6E8E1</color>
+    <color name="text_primary">#1F2A22</color>
+    <color name="text_secondary">#56615A</color>
+    <color name="text_muted">#8E978F</color>
+    <color name="success">#5E7D5B</color>
+    <color name="launcher_background">#5E7D5B</color>
 </resources>

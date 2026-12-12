@@ -894,7 +894,14 @@ class BlockerService : AccessibilityService() {
      * after, so a short alarm re-checks independently of this process.
      */
     override fun onUnbind(intent: Intent?): Boolean {
-        PermissionWatchdog.runCheck(this, force = false)
+        // Being unbound means blocking has stopped. Alert now, without reading
+        // the setting: Android often updates it only after this call, and on
+        // EMUI the process is killed right after, before any alarm can fire.
+        if (isProtectionEnabled()) {
+            PermissionWatchdog.runCheck(this, force = true, assumeAccessibilityOff = true)
+        }
+        // Re-check shortly after with the real setting (clears a false alert,
+        // e.g. when the service is only being restarted after an update).
         PermissionWatchdog.scheduleSoonCheck(this, UNBIND_RECHECK_DELAY_MS)
         return super.onUnbind(intent)
     }
