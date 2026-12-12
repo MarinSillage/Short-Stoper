@@ -109,12 +109,14 @@
         .trust span::before { content: "✓ "; color: var(--success); font-weight: 700; }
         .small { margin-top: 14px; color: var(--text-3); font-size: 0.85rem; }
 
-        .phone {
-            justify-self: center; width: min(320px, 82vw);
-            border-radius: 40px; padding: 10px; background: #0b0a12;
-            box-shadow: 0 0 0 2px var(--stroke), 0 30px 80px rgba(0,0,0,0.6), 0 0 90px rgba(139,92,246,0.25);
+        .demo-video {
+            justify-self: center; width: min(460px, 94vw); height: auto; aspect-ratio: 4 / 5; display: block;
+            background: var(--bg);
+            -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 4.5%, #000 88%, transparent);
+            -webkit-mask-composite: source-in;
+            mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 4.5%, #000 88%, transparent);
+            mask-composite: intersect;
         }
-        .phone img { width: 100%; display: block; border-radius: 31px; }
 
         /* Stats */
         .stats { border-top: 1px solid var(--stroke); border-bottom: 1px solid var(--stroke); background: var(--surface); }
@@ -238,9 +240,12 @@
             </div>
             <p class="small" id="version-line">Dernière version disponible sur <a href="https://github.com/MarinSillage/Short-Stoper/releases/latest">GitHub</a></p>
         </div>
-        <div class="phone">
-            <img src="assets/demo.gif" alt="Démo : Short-Stoper ferme un YouTube Short, un Reel Instagram et Snapchat Spotlight" width="360" height="826">
-        </div>
+        <video class="demo-video" autoplay muted loop playsinline preload="metadata" width="864" height="1080"
+               poster="assets/demo-poster.jpg"
+               aria-label="Démo : Short-Stoper ferme un YouTube Short, un Reel Instagram et Snapchat Spotlight en moins d'une seconde">
+            <source src="assets/short-stoper-demo.webm" type="video/webm">
+            <source src="assets/short-stoper-demo.mp4" type="video/mp4">
+        </video>
     </div>
 </header>
 
