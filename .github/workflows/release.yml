@@ -12,7 +12,7 @@ name: Release
 #   KEYSTORE_PASSWORD  storePassword from keystore.properties
 #   KEY_ALIAS          keyAlias from keystore.properties
 #   KEY_PASSWORD       keyPassword from keystore.properties
-# The four secrets were added on 2026-12-12 (KEYSTORE_BASE64 fixed the same day).
+# The four secrets were added on 2026-12-12 (KEYSTORE_BASE64 fixed the same day; first signed CI build: v1.5).
 
 on:
   push:
