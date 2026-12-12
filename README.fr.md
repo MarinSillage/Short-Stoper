@@ -22,7 +22,7 @@ Saule est une app Android gratuite qui ferme instantanément les YouTube Shorts,
 
 <br />
 
-<a href="https://github.com/MarinSillage/Short-Stoper/releases/latest/download/Short-Stoper.apk">
+<a href="https://github.com/MarinSillage/Short-Stoper/releases/latest/download/Saule.apk">
   <img src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger_l'APK-3F5B40?style=for-the-badge&logo=android&logoColor=white" alt="Télécharger l'APK" height="44" />
 </a>
 
