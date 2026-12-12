@@ -12,7 +12,7 @@ name: Release
 #   KEYSTORE_PASSWORD  storePassword from keystore.properties
 #   KEY_ALIAS          keyAlias from keystore.properties
 #   KEY_PASSWORD       keyPassword from keystore.properties
-# (ajouter-cle-github.bat in the project folder fills them in step by step)
+# The four secrets were added on 2026-12-12.
 
 on:
   push:
