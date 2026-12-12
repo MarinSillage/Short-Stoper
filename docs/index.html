@@ -282,7 +282,7 @@
                 Tes messages, tes stories et tes amis, eux, restent là.
             </p>
             <div class="cta">
-                <a class="btn btn-primary" href="https://github.com/MarinSillage/Short-Stoper/releases/latest/download/Short-Stoper.apk">Télécharger Saule</a>
+                <a class="btn btn-primary dl-apk" href="https://github.com/MarinSillage/Short-Stoper/releases/latest/download/Short-Stoper.apk">Télécharger Saule</a>
                 <a class="btn btn-ghost" href="#installation">Comment l'installer</a>
             </div>
             <div class="trust">
@@ -325,7 +325,7 @@
                 <p>Instagram et TikTok s'ouvrent sur tes messages. Stories et vidéos normales ne bougent pas.</p>
             </div>
             <div class="shot">
-                <figure><span class="tag">Prochaine version</span><img src="assets/screen-3.webp" alt="Page Statistiques : temps passé aujourd'hui, par app et sur 7 jours" width="600" height="1248" loading="lazy"></figure>
+                <figure><span class="tag" id="next-tag">Prochaine version</span><img src="assets/screen-3.webp" alt="Page Statistiques : temps passé aujourd'hui, par app et sur 7 jours" width="600" height="1248" loading="lazy"></figure>
                 <h3>Vois le temps que tu reprends</h3>
                 <p>Glisse vers la droite : ton temps par app, aujourd'hui et sur 7 jours. Calculé sur ton téléphone.</p>
             </div>
@@ -492,7 +492,7 @@
         <h2 class="section-title">Reprends <em>ton temps.</em></h2>
         <p class="section-sub">Gratuit, open source, et prêt en deux minutes.</p>
         <div class="cta">
-            <a class="btn btn-primary" href="https://github.com/MarinSillage/Short-Stoper/releases/latest/download/Short-Stoper.apk">Télécharger Saule</a>
+            <a class="btn btn-primary dl-apk" href="https://github.com/MarinSillage/Short-Stoper/releases/latest/download/Short-Stoper.apk">Télécharger Saule</a>
             <a class="btn btn-ghost" href="https://github.com/MarinSillage/Short-Stoper">☆ Mettre une étoile sur GitHub</a>
         </div>
     </div>
@@ -521,6 +521,12 @@
             link.href = "https://github.com/MarinSillage/Short-Stoper/releases/latest";
             link.textContent = "notes de version";
             line.replaceChildren("Version " + d.tag_name.replace(/[^\w.]/g, "") + " · ", link);
+            // Point the buttons at Saule.apk once the latest release has it.
+            const apk = (d.assets || []).find(a => a.name === "Saule.apk");
+            if (apk) {
+                document.querySelectorAll("a.dl-apk").forEach(a => { a.href = apk.browser_download_url; });
+                document.getElementById("next-tag")?.remove();
+            }
         })
         .catch(() => {});
 </script>
