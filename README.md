@@ -1,32 +1,34 @@
 <div align="center">
 
-<img src=".github/assets/logo.svg" width="128" alt="Short-Stoper logo" />
+<img src=".github/assets/logo.svg" width="128" alt="Saule logo" />
 
-# Short-Stoper
+# Saule
 
-**Keep your apps. Lose the doomscroll.**
+<sub>formerly Short-Stoper</sub>
 
-Short-Stoper is a free Android app that instantly closes YouTube Shorts, Instagram Reels, Facebook Reels, TikTok and Snapchat Spotlight, so you can still use the rest of each app.
+**Keep your social life. Drop the addictive feeds.**
+
+Saule is a free Android app that instantly closes YouTube Shorts, Instagram Reels, Facebook Reels, TikTok and Snapchat Spotlight, so you can still use the rest of each app.
 
 **English** · [Français](README.fr.md)
 
-[![Latest release](https://img.shields.io/github/v/release/MarinSillage/Short-Stoper?style=flat-square&color=8B5CF6&label=release)](https://github.com/MarinSillage/Short-Stoper/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/MarinSillage/Short-Stoper/total?style=flat-square&color=22D3EE)](https://github.com/MarinSillage/Short-Stoper/releases)
+[![Latest release](https://img.shields.io/github/v/release/MarinSillage/Short-Stoper?style=flat-square&color=5E7D5B&label=release)](https://github.com/MarinSillage/Short-Stoper/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MarinSillage/Short-Stoper/total?style=flat-square&color=9DB98A)](https://github.com/MarinSillage/Short-Stoper/releases)
 [![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#-quick-start)
 [![Kotlin](https://img.shields.io/badge/Kotlin-100%25-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](app/src/main/java/com/shortstoper/app)
-[![No internet permission](https://img.shields.io/badge/internet_permission-none-34D399?style=flat-square)](#-privacy)
-[![License: MIT](https://img.shields.io/badge/license-MIT-B8B4C9?style=flat-square)](LICENSE)
+[![No internet permission](https://img.shields.io/badge/internet_permission-none-5E7D5B?style=flat-square)](#-privacy)
+[![License: MIT](https://img.shields.io/badge/license-MIT-8E978F?style=flat-square)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/MarinSillage/Short-Stoper?style=flat-square&color=FACC15)](https://github.com/MarinSillage/Short-Stoper/stargazers)
 
 <br />
 
 <a href="https://github.com/MarinSillage/Short-Stoper/releases/latest/download/Short-Stoper.apk">
-  <img src="https://img.shields.io/badge/Download_the_APK-8B5CF6?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK" height="44" />
+  <img src="https://img.shields.io/badge/Download_the_APK-3F5B40?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK" height="44" />
 </a>
 
 <br /><br />
 
-<a href="https://marinsillage.github.io/Short-Stoper/"><img src=".github/assets/demo.gif" width="320" alt="Demo: Short-Stoper closes YouTube Shorts, Instagram Reels and Snapchat Spotlight as soon as they open" /></a>
+<a href="https://marinsillage.github.io/Short-Stoper/"><img src=".github/assets/demo.gif" width="320" alt="Demo: Saule closes YouTube Shorts, Instagram Reels and Snapchat Spotlight as soon as they open" /></a>
 
 <sub><a href="https://marinsillage.github.io/Short-Stoper/">Full demo and installation guide on the website →</a></sub>
 
@@ -36,9 +38,9 @@ Short-Stoper is a free Android app that instantly closes YouTube Shorts, Instagr
 
 ## 🤔 Why?
 
-Short-form feeds are built to keep you scrolling. Deleting YouTube or Instagram also means losing tutorials, messages and friends. **Short-Stoper removes only the infinite feed** and leaves everything else working.
+Short-form feeds are built to keep you scrolling. Deleting YouTube or Instagram also means losing tutorials, messages and friends. **Saule removes only the infinite feed** and leaves everything else working.
 
-| | Short-Stoper | App timers (Digital Wellbeing…) | Uninstalling the app |
+| | Saule | App timers (Digital Wellbeing…) | Uninstalling the app |
 |---|:---:|:---:|:---:|
 | Blocks only Shorts / Reels / TikTok / Spotlight | ✅ | ❌ blocks the whole app | ❌ blocks the whole app |
 | Keeps regular videos, DMs and stories | ✅ | ⏳ until the timer runs out | ❌ |
@@ -60,8 +62,8 @@ Short-form feeds are built to keep you scrolling. Deleting YouTube or Instagram 
 ## 🚀 Quick start
 
 1. **[Download the latest APK](https://github.com/MarinSillage/Short-Stoper/releases/latest)** and install it.
-2. Open **Settings › Apps › Short-Stoper › ⋮ › Allow restricted settings**.
-3. Open Short-Stoper and turn on the **Accessibility service**.
+2. Open **Settings › Apps › Saule › ⋮ › Allow restricted settings**.
+3. Open Saule and turn on the **Accessibility service**.
 4. Set **Battery** to **Unrestricted** so Android doesn't kill the blocker in the background.
 
 That's it. Open a Short to see it close.
@@ -71,7 +73,7 @@ That's it. Open a Short to see it close.
 
 <br />
 
-Android 13+ hides the accessibility toggle for apps installed outside the Play Store. That's a safety feature, not an error. Step 2 unlocks it for Short-Stoper only. If you don't see the ⋮ menu, open the Accessibility toggle once first; the menu appears afterwards.
+Android 13+ hides the accessibility toggle for apps installed outside the Play Store. That's a safety feature, not an error. Step 2 unlocks it for Saule only. If you don't see the ⋮ menu, open the Accessibility toggle once first; the menu appears afterwards.
 
 </details>
 
@@ -80,7 +82,7 @@ Android 13+ hides the accessibility toggle for apps installed outside the Play S
 
 <br />
 
-This is almost always battery optimization. Set **Settings › Apps › Short-Stoper › Battery** to **Unrestricted**. On Xiaomi, Huawei, Oppo and similar phones, also enable **Auto-start** (the app has a button for it). Short-Stoper sends a notification whenever one of these settings is turned off again.
+This is almost always battery optimization. Set **Settings › Apps › Saule › Battery** to **Unrestricted**. On Xiaomi, Huawei, Oppo and similar phones, also enable **Auto-start** (the app has a button for it). Saule sends a notification whenever one of these settings is turned off again.
 
 </details>
 
@@ -96,7 +98,7 @@ flowchart LR
     E -- No --> G[✅ You're back where you were]
 ```
 
-Short-Stoper uses Android's **accessibility service** to read the *structure* of the screen (UI identifiers, element types, selected tab), not its content. Each app has its own detector:
+Saule uses Android's **accessibility service** to read the *structure* of the screen (UI identifiers, element types, selected tab), not its content. Each app has its own detector:
 
 | App | What gets blocked | Detector |
 |---|---|---|
@@ -111,7 +113,7 @@ Short-Stoper uses Android's **accessibility service** to read the *structure* of
 
 <br />
 
-As soon as the Instagram Home feed is displayed (at launch or when you tap Home), Short-Stoper opens **Messages**. It retries as long as the feed stays on screen, even while you scroll. If Instagram ignores accessibility clicks, it sends a direct tap on the Messages tab. Only the Home and Messages navigation tabs are checked; message contents are never read. Full-screen Reels stay blocked.
+As soon as the Instagram Home feed is displayed (at launch or when you tap Home), Saule opens **Messages**. It retries as long as the feed stays on screen, even while you scroll. If Instagram ignores accessibility clicks, it sends a direct tap on the Messages tab. Only the Home and Messages navigation tabs are checked; message contents are never read. Full-screen Reels stay blocked.
 
 </details>
 
@@ -140,7 +142,7 @@ Shorts, Reels, TikTok and Spotlight change their layout regularly, and a detecto
 - 💡 **Want another app supported** (Pinterest, Twitch clips, LinkedIn videos…)? Open an issue to discuss it.
 - 🔧 **Pull requests** are welcome: each app has its own small detector in [`detection/`](app/src/main/java/com/shortstoper/app/detection).
 
-If Short-Stoper gave you some time back, **a ⭐ helps other people find it.**
+If Saule gave you some time back, **a ⭐ helps other people find it.**
 
 ## 📄 License
 

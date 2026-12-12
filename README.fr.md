@@ -1,32 +1,34 @@
 <div align="center">
 
-<img src=".github/assets/logo.svg" width="128" alt="Logo Short-Stoper" />
+<img src=".github/assets/logo.svg" width="128" alt="Logo Saule" />
 
-# Short-Stoper
+# Saule
 
-**Gardez vos apps. Oubliez le scroll infini.**
+<sub>anciennement Short-Stoper</sub>
 
-Short-Stoper est une app Android gratuite qui ferme instantanément les YouTube Shorts, les Reels Instagram et Facebook, TikTok et Snapchat Spotlight, pour que vous puissiez continuer à utiliser le reste de chaque app.
+**Garde ta vie sociale. Supprime tes addictions.**
+
+Saule est une app Android gratuite qui ferme instantanément les YouTube Shorts, les Reels Instagram et Facebook, TikTok et Snapchat Spotlight, pour que vous puissiez continuer à utiliser le reste de chaque app.
 
 [English](README.md) · **Français**
 
-[![Dernière version](https://img.shields.io/github/v/release/MarinSillage/Short-Stoper?style=flat-square&color=8B5CF6&label=version)](https://github.com/MarinSillage/Short-Stoper/releases/latest)
-[![Téléchargements](https://img.shields.io/github/downloads/MarinSillage/Short-Stoper/total?style=flat-square&color=22D3EE&label=t%C3%A9l%C3%A9chargements)](https://github.com/MarinSillage/Short-Stoper/releases)
+[![Dernière version](https://img.shields.io/github/v/release/MarinSillage/Short-Stoper?style=flat-square&color=5E7D5B&label=version)](https://github.com/MarinSillage/Short-Stoper/releases/latest)
+[![Téléchargements](https://img.shields.io/github/downloads/MarinSillage/Short-Stoper/total?style=flat-square&color=9DB98A&label=t%C3%A9l%C3%A9chargements)](https://github.com/MarinSillage/Short-Stoper/releases)
 [![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#-démarrage-rapide)
 [![Kotlin](https://img.shields.io/badge/Kotlin-100%25-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](app/src/main/java/com/shortstoper/app)
-[![Aucun accès internet](https://img.shields.io/badge/acc%C3%A8s_internet-aucun-34D399?style=flat-square)](#-vie-privée)
-[![Licence : MIT](https://img.shields.io/badge/licence-MIT-B8B4C9?style=flat-square)](LICENSE)
+[![Aucun accès internet](https://img.shields.io/badge/acc%C3%A8s_internet-aucun-5E7D5B?style=flat-square)](#-vie-privée)
+[![Licence : MIT](https://img.shields.io/badge/licence-MIT-8E978F?style=flat-square)](LICENSE)
 [![Étoiles](https://img.shields.io/github/stars/MarinSillage/Short-Stoper?style=flat-square&color=FACC15&label=%C3%A9toiles)](https://github.com/MarinSillage/Short-Stoper/stargazers)
 
 <br />
 
 <a href="https://github.com/MarinSillage/Short-Stoper/releases/latest/download/Short-Stoper.apk">
-  <img src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger_l'APK-8B5CF6?style=for-the-badge&logo=android&logoColor=white" alt="Télécharger l'APK" height="44" />
+  <img src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger_l'APK-3F5B40?style=for-the-badge&logo=android&logoColor=white" alt="Télécharger l'APK" height="44" />
 </a>
 
 <br /><br />
 
-<a href="https://marinsillage.github.io/Short-Stoper/"><img src=".github/assets/demo.gif" width="320" alt="Démo : Short-Stoper ferme les YouTube Shorts, les Reels Instagram et Snapchat Spotlight dès leur ouverture" /></a>
+<a href="https://marinsillage.github.io/Short-Stoper/"><img src=".github/assets/demo.gif" width="320" alt="Démo : Saule ferme les YouTube Shorts, les Reels Instagram et Snapchat Spotlight dès leur ouverture" /></a>
 
 <sub><a href="https://marinsillage.github.io/Short-Stoper/">Démo complète et guide d’installation sur le site →</a></sub>
 
@@ -36,9 +38,9 @@ Short-Stoper est une app Android gratuite qui ferme instantanément les YouTube 
 
 ## 🤔 Pourquoi ?
 
-Les fils de vidéos courtes sont conçus pour vous faire scroller sans fin. Supprimer YouTube ou Instagram, c'est aussi perdre les tutos, les messages et les amis. **Short-Stoper retire uniquement le fil infini** et laisse tout le reste fonctionner.
+Les fils de vidéos courtes sont conçus pour vous faire scroller sans fin. Supprimer YouTube ou Instagram, c'est aussi perdre les tutos, les messages et les amis. **Saule retire uniquement le fil infini** et laisse tout le reste fonctionner.
 
-| | Short-Stoper | Minuteurs d'apps (Bien-être numérique…) | Désinstaller l'app |
+| | Saule | Minuteurs d'apps (Bien-être numérique…) | Désinstaller l'app |
 |---|:---:|:---:|:---:|
 | Bloque seulement Shorts / Reels / TikTok / Spotlight | ✅ | ❌ bloque toute l'app | ❌ bloque toute l'app |
 | Garde les vidéos normales, DM et stories | ✅ | ⏳ jusqu'à la fin du minuteur | ❌ |
@@ -60,8 +62,8 @@ Les fils de vidéos courtes sont conçus pour vous faire scroller sans fin. Supp
 ## 🚀 Démarrage rapide
 
 1. **[Téléchargez le dernier APK](https://github.com/MarinSillage/Short-Stoper/releases/latest)** et installez-le.
-2. Ouvrez **Paramètres › Applications › Short-Stoper › ⋮ › Autoriser les paramètres restreints**.
-3. Ouvrez Short-Stoper et activez le **service d'accessibilité**.
+2. Ouvrez **Paramètres › Applications › Saule › ⋮ › Autoriser les paramètres restreints**.
+3. Ouvrez Saule et activez le **service d'accessibilité**.
 4. Réglez la **Batterie** sur **Non restreinte** pour qu'Android ne coupe pas le bloqueur en arrière-plan.
 
 C'est tout. Ouvrez un Short pour le voir se fermer.
@@ -71,7 +73,7 @@ C'est tout. Ouvrez un Short pour le voir se fermer.
 
 <br />
 
-Depuis Android 13, l'interrupteur d'accessibilité est masqué pour les apps installées hors du Play Store. C'est une sécurité, pas une erreur. L'étape 2 le débloque pour Short-Stoper uniquement. Si le menu ⋮ n'apparaît pas, essayez d'abord une fois d'activer l'accessibilité : le menu apparaît ensuite.
+Depuis Android 13, l'interrupteur d'accessibilité est masqué pour les apps installées hors du Play Store. C'est une sécurité, pas une erreur. L'étape 2 le débloque pour Saule uniquement. Si le menu ⋮ n'apparaît pas, essayez d'abord une fois d'activer l'accessibilité : le menu apparaît ensuite.
 
 </details>
 
@@ -80,7 +82,7 @@ Depuis Android 13, l'interrupteur d'accessibilité est masqué pour les apps ins
 
 <br />
 
-C'est presque toujours l'optimisation de batterie. Réglez **Paramètres › Applications › Short-Stoper › Batterie** sur **Non restreinte**. Sur Xiaomi, Huawei, Oppo et téléphones similaires, activez aussi le **Démarrage automatique** (l'app a un bouton pour ça). Short-Stoper envoie une notification dès qu'un de ces réglages est désactivé.
+C'est presque toujours l'optimisation de batterie. Réglez **Paramètres › Applications › Saule › Batterie** sur **Non restreinte**. Sur Xiaomi, Huawei, Oppo et téléphones similaires, activez aussi le **Démarrage automatique** (l'app a un bouton pour ça). Saule envoie une notification dès qu'un de ces réglages est désactivé.
 
 </details>
 
@@ -96,7 +98,7 @@ flowchart LR
     E -- Non --> G[✅ Vous êtes revenu où vous étiez]
 ```
 
-Short-Stoper utilise le **service d'accessibilité** d'Android pour lire la *structure* de l'écran (identifiants d'interface, types d'éléments, onglet sélectionné), pas son contenu. Chaque app a son propre détecteur :
+Saule utilise le **service d'accessibilité** d'Android pour lire la *structure* de l'écran (identifiants d'interface, types d'éléments, onglet sélectionné), pas son contenu. Chaque app a son propre détecteur :
 
 | App | Ce qui est bloqué | Détecteur |
 |---|---|---|
@@ -111,7 +113,7 @@ Short-Stoper utilise le **service d'accessibilité** d'Android pour lire la *str
 
 <br />
 
-Dès que le fil d'accueil Instagram s'affiche (au lancement ou en appuyant sur Accueil), Short-Stoper ouvre **Messages**. Il réessaie tant que le fil reste à l'écran, même pendant que vous scrollez. Si Instagram ignore les clics d'accessibilité, l'app envoie un tap direct sur l'onglet Messages. Seuls les onglets de navigation Accueil et Messages sont vérifiés ; le contenu des messages n'est jamais lu. Les Reels plein écran restent bloqués.
+Dès que le fil d'accueil Instagram s'affiche (au lancement ou en appuyant sur Accueil), Saule ouvre **Messages**. Il réessaie tant que le fil reste à l'écran, même pendant que vous scrollez. Si Instagram ignore les clics d'accessibilité, l'app envoie un tap direct sur l'onglet Messages. Seuls les onglets de navigation Accueil et Messages sont vérifiés ; le contenu des messages n'est jamais lu. Les Reels plein écran restent bloqués.
 
 </details>
 
@@ -140,7 +142,7 @@ Shorts, Reels, TikTok et Spotlight changent régulièrement d'interface, et un d
 - 💡 **Envie qu'une autre app soit prise en charge** (Pinterest, clips Twitch, vidéos LinkedIn…) ? Ouvrez une issue pour en discuter.
 - 🔧 **Les pull requests** sont bienvenues : chaque app a son petit détecteur dans [`detection/`](app/src/main/java/com/shortstoper/app/detection).
 
-Si Short-Stoper vous a rendu du temps, **une ⭐ aide d'autres personnes à le trouver.**
+Si Saule vous a rendu du temps, **une ⭐ aide d'autres personnes à le trouver.**
 
 ## 📄 Licence
 
