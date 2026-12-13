@@ -284,7 +284,7 @@
         .intro video { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; transition: opacity .5s ease; }
         /* the phone of the last frame waits under the film (z-index 0), already in place */
         .intro-phone { position: fixed; z-index: 0; left: 0; top: 0; width: 100px; height: auto; transform-origin: 0 0; opacity: 0; pointer-events: none; will-change: transform, opacity; }
-        .intro-skip {
+        .intro-skip, .intro-sound {
             position: absolute; z-index: 2; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
             display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
             font: 500 0.9rem/1 Inter, sans-serif; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent;
@@ -293,11 +293,18 @@
             backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: opacity .3s, background .2s;
             animation: skipIn .6s .5s ease backwards;   /* not "both": once in, a plain opacity can fade it out */
         }
-        .intro-skip svg { width: 16px; height: 16px; }
-        .intro-skip:hover { background: #fff; }
-        .intro-skip:focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; }
+        .intro-skip svg, .intro-sound svg { width: 16px; height: 16px; flex: none; }
+        .intro-skip:hover, .intro-sound:hover { background: #fff; }
+        .intro-skip:focus-visible, .intro-sound:focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; }
         @keyframes skipIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-        .intro.is-leaving .intro-skip { opacity: 0; }
+        .intro.is-leaving .intro-skip, .intro.is-leaving .intro-sound { opacity: 0; }
+        /* sound: browsers only allow a film to start with sound once the visitor has interacted with the site,
+           so it usually starts muted and this button turns the music on */
+        .intro-sound { display: none; right: auto; left: max(20px, env(safe-area-inset-left)); padding: 0 18px 0 15px; animation-delay: .15s; }
+        .intro.has-sound .intro-sound { display: inline-flex; }
+        .intro-sound .on, .intro-sound.is-on .off { display: none; }
+        .intro-sound.is-on .on { display: inline; }
+        .intro-sound:not(.is-on) { color: var(--sage-d); border-color: rgba(63, 91, 64, 0.35); }
         html.intro-on, html.intro-on body { overflow: hidden; }
         html.intro-on nav, html.intro-on .hero .wrap > div > *, html.intro-on .demo-video { opacity: 0; }
         .demo-video { transition: opacity .45s ease; }
@@ -308,8 +315,9 @@
 <body>
 
 <div class="intro" id="intro" hidden>
-    <video id="intro-video" muted playsinline preload="auto" aria-hidden="true"></video>
+    <video id="intro-video" playsinline preload="auto" aria-hidden="true"></video>
     <img class="intro-phone" id="intro-phone" src="assets/intro-phone.webp" alt="" width="600" height="1248" decoding="async">
+    <button class="intro-sound" id="intro-sound" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6v4h2.5l3.5 3V3L5 6z" fill="currentColor" stroke-width="1.2"/><path class="on" d="M10.8 5.6a3.4 3.4 0 0 1 0 4.8M12.6 3.8a6 6 0 0 1 0 8.4"/><path class="off" d="M11 6l3.5 4M14.5 6L11 10"/></svg><span class="off">Activer le son</span><span class="on">Couper le son</span></button>
     <button class="intro-skip" id="intro-skip" type="button">Passer l'intro<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></svg></button>
 </div>
 
@@ -372,6 +380,7 @@
         var video = document.getElementById("intro-video");
         var phone = document.getElementById("intro-phone");
         var skipBtn = document.getElementById("intro-skip");
+        var soundBtn = document.getElementById("intro-sound");
         var demo = document.querySelector(".demo-video");
         var nav = document.querySelector("nav");
         var ratio = innerWidth / innerHeight;
@@ -419,7 +428,6 @@
 
         var base = tall ? "assets/intro-tall" : "assets/intro-720";
         video.poster = tall ? "assets/intro-poster-tall.jpg" : "assets/intro-poster.jpg";
-        video.muted = true; video.defaultMuted = true;          // required for autoplay on iPhone and Android
         // H.264 first: decoded in hardware on every phone (iPhone, Xiaomi, Huawei…), WebM only as a fallback
         video.src = base + (video.canPlayType('video/mp4; codecs="avc1.640028"') ? ".mp4" : ".webm");
 
@@ -461,10 +469,21 @@
             removeListeners();
             if (intro.parentNode) intro.parentNode.removeChild(intro);
         }
+        // the music fades out instead of being cut (iPhones ignore volume changes: it then just stops)
+        function fadeOut(ms) {
+            if (video.muted || video.paused) { video.pause(); return; }
+            var v0 = video.volume, t0 = 0;
+            requestAnimationFrame(function step(now) {
+                if (!t0) t0 = now;
+                var k = Math.min(1, (now - t0) / ms);
+                try { video.volume = v0 * (1 - k); } catch (e) {}
+                if (k < 1) requestAnimationFrame(step); else video.pause();
+            });
+        }
         function skip() {
             if (state !== "playing") return;
             state = "leaving";
-            video.pause();
+            fadeOut(450);
             phone.style.visibility = "hidden";
             video.style.opacity = 0;
             reveal();
@@ -474,7 +493,7 @@
         function handoff() {
             if (state !== "playing") return;
             state = "leaving";
-            video.pause();
+            // the film keeps running, hidden, so its music ends on its own fade (0.12 s later)
             placePhone();
             var a = at, from = "translate(" + a.x + "px," + a.y + "px) scale(1)";
             video.style.transition = "none";
@@ -519,16 +538,39 @@
         }
 
         var keys = { " ": 1, Escape: 1, Enter: 1, ArrowDown: 1, PageDown: 1, End: 1 };
-        function onKey(e) { if (keys[e.key]) { e.preventDefault(); skip(); } }
+        function onKey(e) {
+            if (e.target && e.target.closest && e.target.closest("button")) return;   // Enter/Space on a button press it
+            if (keys[e.key]) { e.preventDefault(); skip(); }
+        }
         function onWheel(e) { if (e.deltaY > 0) skip(); }
+        // a real swipe up skips; a tap (even a slightly shaky one, e.g. on the sound button) does not
+        var touchY = null;
+        function onTouchStart(e) { touchY = e.touches[0].clientY; }
+        function onTouchMove(e) { if (touchY !== null && touchY - e.touches[0].clientY > 40) skip(); }
         function removeListeners() {
-            removeEventListener("wheel", onWheel); removeEventListener("touchmove", skip);
-            removeEventListener("keydown", onKey); removeEventListener("resize", onResize);
+            removeEventListener("wheel", onWheel); removeEventListener("touchstart", onTouchStart);
+            removeEventListener("touchmove", onTouchMove); removeEventListener("keydown", onKey);
+            removeEventListener("resize", onResize);
         }
         addEventListener("wheel", onWheel, { passive: true });
-        addEventListener("touchmove", skip, { passive: true });
+        addEventListener("touchstart", onTouchStart, { passive: true });
+        addEventListener("touchmove", onTouchMove, { passive: true });
         addEventListener("keydown", onKey);
         skipBtn.addEventListener("click", skip);
+
+        // Sound. We try to start with the music; browsers refuse until the visitor has interacted with the
+        // site (first visit, iPhone…), and then the film starts muted with an "Activer le son" button.
+        function showSound() {
+            intro.classList.add("has-sound");
+            soundBtn.classList.toggle("is-on", !video.muted);
+            soundBtn.setAttribute("aria-pressed", String(!video.muted));
+        }
+        soundBtn.addEventListener("click", function () {
+            if (state !== "playing") return;
+            video.muted = !video.muted;
+            if (!video.muted) { video.volume = 1; if (video.paused) video.play().catch(function () {}); }
+            showSound();
+        });
 
         video.addEventListener("ended", handoff);      // backup, if the end was not caught just before
         video.addEventListener("error", skip);
@@ -543,8 +585,16 @@
         // stuck mid-film on a weak network for more than 5 s: go to the site
         video.addEventListener("waiting", function () { clearTimeout(stall); stall = setTimeout(skip, 5000); });
         video.addEventListener("timeupdate", function () { if (!video.paused) clearTimeout(stall); });
+        function playMuted() {
+            video.muted = true;
+            var q = video.play();
+            if (q && q.then) q.then(showSound, skip);   // even muted it is refused (e.g. iPhone in Low Power Mode): straight to the site
+            else showSound();
+        }
+        video.muted = false;
         var p = video.play();
-        if (p && p.catch) p.catch(skip);   // autoplay refused (e.g. iPhone in Low Power Mode): straight to the site
+        if (p && p.then) p.then(showSound, function () { if (state === "playing") playMuted(); });
+        else playMuted();
         // slow network: don't keep people waiting. Counted only while the tab is visible, because
         // a page opened in a background tab does not start its video until it is shown.
         function armStartTimer() { setTimeout(function () { if (!started) skip(); }, 4500); }
