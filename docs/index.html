@@ -12,7 +12,15 @@
                 var c = navigator.connection || {};
                 var skip = !force && (localStorage.getItem("saule-intro") === "1" || location.hash ||
                     matchMedia("(prefers-reduced-motion: reduce)").matches || c.saveData || /2g/.test(c.effectiveType || ""));
-                if (!skip) document.documentElement.classList.add("intro-on");
+                if (!skip) {
+                    var root = document.documentElement;
+                    root.classList.add("intro-on");
+                    // failsafe: if the film has not been set up 5 s after arrival (very slow network), show the site
+                    setTimeout(function () {
+                        var el = document.getElementById("intro");
+                        if (!el || !el.classList.contains("active")) root.classList.remove("intro-on");
+                    }, 5000);
+                }
             } catch (e) {}
         })();
     </script>
@@ -266,18 +274,27 @@
 
         /* Intro film: plays over the page, then its last image (the phone) flies into the hero video */
         .intro { display: none; }
-        .intro.active { display: block; position: fixed; inset: 0; z-index: 100; background: #fff; transition: background-color .9s ease; }
+        html.intro-on .intro, .intro.active { display: block; position: fixed; inset: 0; z-index: 100; background-color: #fff; transition: background-color .9s ease; }
+        /* covers the page from the very first paint, before any script runs, with the film's first image */
+        html.intro-on .intro { background-image: url("assets/intro-poster.jpg"); background-position: center; background-size: cover; background-repeat: no-repeat; }
+        @media (max-aspect-ratio: 9/10) { html.intro-on .intro { background-image: url("assets/intro-poster-portrait.jpg"); } }
         .intro.active.is-leaving { background-color: rgba(255, 255, 255, 0); pointer-events: none; }
         .intro video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; transition: opacity .5s ease; }
         .intro-phone { position: fixed; left: 0; top: 0; width: 100px; height: auto; transform-origin: 0 0; opacity: 0; pointer-events: none; will-change: transform, opacity; }
         .intro-skip {
             position: absolute; z-index: 2; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
-            font: 500 0.88rem/1 Inter, sans-serif; color: var(--ink); cursor: pointer;
-            background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(31, 42, 34, 0.14); border-radius: 999px; padding: 10px 16px;
+            display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+            font: 500 0.9rem/1 Inter, sans-serif; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent;
+            background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(31, 42, 34, 0.14); border-radius: 999px; padding: 0 16px 0 18px;
+            box-shadow: 0 4px 18px rgba(31, 42, 34, 0.08);
             backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: opacity .3s, background .2s;
+            animation: skipIn .6s .5s ease both;
         }
+        .intro-skip svg { width: 16px; height: 16px; }
         .intro-skip:hover { background: #fff; }
-        .intro.is-leaving .intro-skip { opacity: 0; }
+        .intro-skip:focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; }
+        @keyframes skipIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        .intro.is-leaving .intro-skip { animation: none; opacity: 0; }
         html.intro-on, html.intro-on body { overflow: hidden; }
         html.intro-on nav, html.intro-on .hero .wrap > div > *, html.intro-on .demo-video { opacity: 0; }
         .demo-video { transition: opacity .45s ease; }
@@ -290,7 +307,7 @@
 <div class="intro" id="intro" hidden>
     <video id="intro-video" muted playsinline preload="auto" aria-hidden="true"></video>
     <img class="intro-phone" id="intro-phone" src="assets/intro-phone.webp" alt="" width="600" height="1248" decoding="async">
-    <button class="intro-skip" id="intro-skip" type="button">Passer l'intro</button>
+    <button class="intro-skip" id="intro-skip" type="button">Passer l'intro<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></svg></button>
 </div>
 
 <canvas id="willow" aria-hidden="true"></canvas>
@@ -337,6 +354,165 @@
         </video>
     </div>
 </header>
+
+<!-- right after the hero, so the film starts loading before the rest of the page and willow.js -->
+<script>
+    // Intro film. The last image is the phone, centred on white; an <img> of that same phone takes over
+    // on top of the video and flies into the hero video (to where its own phone sits at 3.7 s),
+    // while the white fades away and the page appears. Scrolling, a key or "Passer" skips it.
+    (function () {
+        var root = document.documentElement;
+        if (!root.classList.contains("intro-on")) return;
+        var intro = document.getElementById("intro");
+        var video = document.getElementById("intro-video");
+        var phone = document.getElementById("intro-phone");
+        var skipBtn = document.getElementById("intro-skip");
+        var demo = document.querySelector(".demo-video");
+        var nav = document.querySelector("nav");
+        var portrait = innerWidth / innerHeight < 0.9;
+        // where the phone is in the film's last image (fractions of the frame), and in the hero video
+        var END_PHONE = { cx: portrait ? 0.4988 : 0.5, cy: 0.5, h: 0.7778 };
+        var DEMO_T = 3.7, DEMO_PHONE = { x: 0.257, y: 0.181, w: 0.486 };
+        var state = "playing";
+
+        try { localStorage.setItem("saule-intro", "1"); } catch (e) {}
+        if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+        window.scrollTo(0, 0);
+        intro.hidden = false;
+        intro.classList.add("active");
+        if (phone.decode) phone.decode().catch(function () {});
+
+        // hold the hero video on the frame where its phone stands, until our phone lands on it
+        function holdDemo() { if (state !== "done") demo.pause(); }
+        if (demo) {
+            demo.removeAttribute("autoplay");
+            demo.preload = "auto";
+            demo.style.opacity = 0;
+            demo.pause();
+            demo.addEventListener("play", holdDemo);
+            var seek = function () { try { demo.currentTime = DEMO_T; } catch (e) {} };
+            if (demo.readyState >= 1) seek(); else demo.addEventListener("loadedmetadata", seek, { once: true });
+        }
+        function startDemo(fromStart) {
+            if (!demo) return;
+            demo.removeEventListener("play", holdDemo);
+            if (fromStart) { try { demo.currentTime = 0; } catch (e) {} }
+            demo.style.opacity = 1;
+            var p = demo.play(); if (p && p.catch) p.catch(function () {});
+        }
+
+        var base = portrait ? "assets/intro-portrait" : "assets/intro-720";
+        video.poster = portrait ? "assets/intro-poster-portrait.jpg" : "assets/intro-poster.jpg";
+        video.muted = true; video.defaultMuted = true;          // required for autoplay on iPhone and Android
+        // H.264 first: decoded in hardware on every phone (iPhone, Huawei, Samsung…), WebM only as a fallback
+        video.src = base + (video.canPlayType('video/mp4; codecs="avc1.640028"') ? ".mp4" : ".webm");
+
+        function reveal(delay) {
+            intro.classList.add("is-leaving");
+            var items = document.querySelectorAll(".hero .wrap > div > *");
+            for (var i = 0; i < items.length; i++) {
+                items[i].style.animationDelay = ((delay || 0.25) + i * 0.07) + "s";
+                items[i].classList.add("reveal-in");
+            }
+            if (nav) nav.classList.add("reveal-in");
+            root.classList.remove("intro-on");
+            if ("scrollRestoration" in history) history.scrollRestoration = "auto";
+        }
+        function cleanup() {
+            state = "done";
+            removeListeners();
+            if (intro.parentNode) intro.parentNode.removeChild(intro);
+        }
+        function skip() {
+            if (state !== "playing") return;
+            state = "leaving";
+            video.pause();
+            video.style.opacity = 0;
+            reveal();
+            startDemo(true);
+            setTimeout(cleanup, 700);
+        }
+        function endRect() {
+            var vw = video.videoWidth || (portrait ? 540 : 1280), vh = video.videoHeight || (portrait ? 960 : 720);
+            var s = Math.max(innerWidth / vw, innerHeight / vh);
+            var dw = vw * s, dh = vh * s, ox = (innerWidth - dw) / 2, oy = (innerHeight - dh) / 2;
+            var h = END_PHONE.h * dh, w = h * 600 / 1248;
+            return { x: ox + END_PHONE.cx * dw - w / 2, y: oy + END_PHONE.cy * dh - h / 2, w: w };
+        }
+        function handoff() {
+            if (state !== "playing") return;
+            state = "leaving";
+            if (demo) { try { demo.currentTime = DEMO_T; } catch (e) {} }   // ready long before the phone lands
+            var a = endRect();
+            var from = "translate(" + a.x + "px," + a.y + "px) scale(1)";
+            phone.style.width = a.w + "px";
+            phone.style.transform = from;
+            // the same phone as the video's last frame, sharper: cross-fade the two in place (no blank frame)
+            phone.style.opacity = 1;
+            if (phone.animate) phone.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "linear" });
+            setTimeout(go, 230);
+            function go() {
+                video.style.transition = "none";
+                video.style.opacity = 0;
+                var r = demo && demo.getBoundingClientRect();
+                var landable = r && r.width > 0 && r.top < innerHeight * 0.75 && r.bottom > 0 && !!phone.animate;
+                // on phones the text waits for the phone to be almost gone, so the two never overlap
+                reveal(landable ? 0.25 : 0.38);
+                if (landable) {
+                    var w1 = DEMO_PHONE.w * r.width;
+                    var to = "translate(" + (r.left + DEMO_PHONE.x * r.width) + "px," + (r.top + DEMO_PHONE.y * r.height) + "px) scale(" + (w1 / a.w) + ")";
+                    var fly = phone.animate([{ transform: from }, { transform: to }],
+                        { duration: 1200, easing: "cubic-bezier(.6, 0, .25, 1)", fill: "forwards" });
+                    fly.onfinish = function () {
+                        startDemo(false);                  // its phone is right under ours
+                        phone.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).onfinish = cleanup;
+                    };
+                } else {
+                    // phones: the hero video is further down the page; the phone steps back and fades out,
+                    // then the page rises in its place
+                    var k = 0.9, ph = a.w * 1248 / 600;
+                    var out = phone.animate ? phone.animate([{ transform: from, opacity: 1 },
+                        { transform: "translate(" + (a.x + a.w * (1 - k) / 2) + "px," + (a.y + ph * (1 - k) / 2) + "px) scale(" + k + ")", opacity: 0 }],
+                        { duration: 460, easing: "cubic-bezier(.4, 0, .7, 1)", fill: "forwards" }) : null;
+                    startDemo(true);
+                    if (out) out.onfinish = function () { setTimeout(cleanup, 500); }; else setTimeout(cleanup, 900);
+                }
+            }
+        }
+
+        var keys = { " ": 1, Escape: 1, Enter: 1, ArrowDown: 1, PageDown: 1, End: 1 };
+        function onKey(e) { if (keys[e.key]) { e.preventDefault(); skip(); } }
+        function onWheel(e) { if (e.deltaY > 0) skip(); }
+        function removeListeners() {
+            removeEventListener("wheel", onWheel); removeEventListener("touchmove", skip); removeEventListener("keydown", onKey);
+        }
+        addEventListener("wheel", onWheel, { passive: true });
+        addEventListener("touchmove", skip, { passive: true });
+        addEventListener("keydown", onKey);
+        skipBtn.addEventListener("click", skip);
+
+        video.addEventListener("ended", handoff);
+        video.addEventListener("error", skip);
+        var started = false, stall = 0;
+        video.addEventListener("playing", function () { started = true; clearTimeout(stall); });
+        // stuck mid-film on a weak network for more than 5 s: go to the site
+        video.addEventListener("waiting", function () { clearTimeout(stall); stall = setTimeout(skip, 5000); });
+        video.addEventListener("timeupdate", function () { if (!video.paused) clearTimeout(stall); });
+        var p = video.play();
+        if (p && p.catch) p.catch(skip);   // autoplay refused (e.g. iPhone in Low Power Mode): straight to the site
+        // slow network: don't keep people waiting. Counted only while the tab is visible, because
+        // a page opened in a background tab does not start its video until it is shown.
+        function armStartTimer() { setTimeout(function () { if (!started) skip(); }, 4500); }
+        if (document.hidden) {
+            document.addEventListener("visibilitychange", function once() {
+                if (document.hidden) return;
+                document.removeEventListener("visibilitychange", once);
+                if (video.paused && state === "playing") { var q = video.play(); if (q && q.catch) q.catch(skip); }
+                armStartTimer();
+            });
+        } else armStartTimer();
+    })();
+</script>
 
 <div class="stats">
     <div class="wrap">
@@ -545,145 +721,6 @@
 </footer>
 
 <script src="willow.js"></script>
-<script>
-    // Intro film. The last image is the phone, centred on white; an <img> of that same phone takes over
-    // on top of the video and flies into the hero video (to where its own phone sits at 3.7 s),
-    // while the white fades away and the page appears. Scrolling, a key or "Passer" skips it.
-    (function () {
-        var root = document.documentElement;
-        if (!root.classList.contains("intro-on")) return;
-        var intro = document.getElementById("intro");
-        var video = document.getElementById("intro-video");
-        var phone = document.getElementById("intro-phone");
-        var skipBtn = document.getElementById("intro-skip");
-        var demo = document.querySelector(".demo-video");
-        var nav = document.querySelector("nav");
-        var portrait = innerWidth / innerHeight < 0.9;
-        // where the phone is in the film's last image (fractions of the frame), and in the hero video
-        var END_PHONE = { cx: portrait ? 0.4988 : 0.5, cy: 0.5, h: 0.7778 };
-        var DEMO_T = 3.7, DEMO_PHONE = { x: 0.257, y: 0.181, w: 0.486 };
-        var state = "playing";
-
-        try { localStorage.setItem("saule-intro", "1"); } catch (e) {}
-        if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-        window.scrollTo(0, 0);
-        intro.hidden = false;
-        intro.classList.add("active");
-        if (phone.decode) phone.decode().catch(function () {});
-
-        // hold the hero video on the frame where its phone stands, until our phone lands on it
-        function holdDemo() { if (state !== "done") demo.pause(); }
-        if (demo) {
-            demo.removeAttribute("autoplay");
-            demo.preload = "auto";
-            demo.style.opacity = 0;
-            demo.pause();
-            demo.addEventListener("play", holdDemo);
-            var seek = function () { try { demo.currentTime = DEMO_T; } catch (e) {} };
-            if (demo.readyState >= 1) seek(); else demo.addEventListener("loadedmetadata", seek, { once: true });
-        }
-        function startDemo(fromStart) {
-            if (!demo) return;
-            demo.removeEventListener("play", holdDemo);
-            if (fromStart) { try { demo.currentTime = 0; } catch (e) {} }
-            demo.style.opacity = 1;
-            var p = demo.play(); if (p && p.catch) p.catch(function () {});
-        }
-
-        var base = portrait ? "assets/intro-portrait" : "assets/intro-720";
-        video.poster = portrait ? "assets/intro-poster-portrait.jpg" : "assets/intro-poster.jpg";
-        video.src = base + (video.canPlayType('video/webm; codecs="vp9"') ? ".webm" : ".mp4");
-
-        function reveal() {
-            intro.classList.add("is-leaving");
-            var items = document.querySelectorAll(".hero .wrap > div > *");
-            for (var i = 0; i < items.length; i++) {
-                items[i].style.animationDelay = (0.25 + i * 0.07) + "s";
-                items[i].classList.add("reveal-in");
-            }
-            if (nav) nav.classList.add("reveal-in");
-            root.classList.remove("intro-on");
-            if ("scrollRestoration" in history) history.scrollRestoration = "auto";
-        }
-        function cleanup() {
-            state = "done";
-            removeListeners();
-            if (intro.parentNode) intro.parentNode.removeChild(intro);
-        }
-        function skip() {
-            if (state !== "playing") return;
-            state = "leaving";
-            video.pause();
-            video.style.opacity = 0;
-            reveal();
-            startDemo(true);
-            setTimeout(cleanup, 700);
-        }
-        function endRect() {
-            var vw = video.videoWidth || (portrait ? 540 : 1280), vh = video.videoHeight || (portrait ? 960 : 720);
-            var s = Math.max(innerWidth / vw, innerHeight / vh);
-            var dw = vw * s, dh = vh * s, ox = (innerWidth - dw) / 2, oy = (innerHeight - dh) / 2;
-            var h = END_PHONE.h * dh, w = h * 600 / 1248;
-            return { x: ox + END_PHONE.cx * dw - w / 2, y: oy + END_PHONE.cy * dh - h / 2, w: w };
-        }
-        function handoff() {
-            if (state !== "playing") return;
-            state = "leaving";
-            if (demo) { try { demo.currentTime = DEMO_T; } catch (e) {} }   // ready long before the phone lands
-            var a = endRect();
-            var from = "translate(" + a.x + "px," + a.y + "px) scale(1)";
-            phone.style.width = a.w + "px";
-            phone.style.transform = from;
-            // the same phone as the video's last frame, sharper: cross-fade the two in place (no blank frame)
-            phone.style.opacity = 1;
-            if (phone.animate) phone.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "linear" });
-            setTimeout(go, 230);
-            function go() {
-                video.style.transition = "none";
-                video.style.opacity = 0;
-                reveal();
-                var r = demo && demo.getBoundingClientRect();
-                var landable = r && r.width > 0 && r.top < innerHeight * 0.75 && r.bottom > 0;
-                if (landable && phone.animate) {
-                    var w1 = DEMO_PHONE.w * r.width;
-                    var to = "translate(" + (r.left + DEMO_PHONE.x * r.width) + "px," + (r.top + DEMO_PHONE.y * r.height) + "px) scale(" + (w1 / a.w) + ")";
-                    var fly = phone.animate([{ transform: from }, { transform: to }],
-                        { duration: 1200, easing: "cubic-bezier(.6, 0, .25, 1)", fill: "forwards" });
-                    fly.onfinish = function () {
-                        startDemo(false);                  // its phone is right under ours
-                        phone.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).onfinish = cleanup;
-                    };
-                } else {
-                    // phones: the hero video is further down the page; the phone just settles and fades
-                    var out = phone.animate ? phone.animate([{ transform: from, opacity: 1 },
-                        { transform: "translate(" + (a.x + a.w * 0.04) + "px," + (a.y + a.w * 0.06) + "px) scale(.92)", opacity: 0 }],
-                        { duration: 800, easing: "ease", fill: "forwards" }) : null;
-                    startDemo(true);
-                    if (out) out.onfinish = cleanup; else setTimeout(cleanup, 800);
-                }
-            }
-        }
-
-        var keys = { " ": 1, Escape: 1, Enter: 1, ArrowDown: 1, PageDown: 1, End: 1 };
-        function onKey(e) { if (keys[e.key]) { e.preventDefault(); skip(); } }
-        function onWheel(e) { if (e.deltaY > 0) skip(); }
-        function removeListeners() {
-            removeEventListener("wheel", onWheel); removeEventListener("touchmove", skip); removeEventListener("keydown", onKey);
-        }
-        addEventListener("wheel", onWheel, { passive: true });
-        addEventListener("touchmove", skip, { passive: true });
-        addEventListener("keydown", onKey);
-        skipBtn.addEventListener("click", skip);
-
-        video.addEventListener("ended", handoff);
-        video.addEventListener("error", skip);
-        var started = false;
-        video.addEventListener("playing", function () { started = true; });
-        var p = video.play();
-        if (p && p.catch) p.catch(skip);
-        setTimeout(function () { if (!started) skip(); }, 4500);   // slow network: don't keep people waiting
-    })();
-</script>
 <script>
     // Real numbers from GitHub (star count, latest version). Fails silently offline.
     fetch("https://api.github.com/repos/MarinSillage/Short-Stoper")
