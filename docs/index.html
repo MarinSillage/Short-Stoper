@@ -277,24 +277,34 @@
         html.intro-on .intro, .intro.active { display: block; position: fixed; inset: 0; z-index: 100; background-color: #fff; transition: background-color .9s ease; }
         /* covers the page from the very first paint, before any script runs, with the film's first image */
         html.intro-on .intro { background-image: url("assets/intro-poster.jpg"); background-position: center; background-size: cover; background-repeat: no-repeat; }
-        @media (max-aspect-ratio: 9/10) { html.intro-on .intro { background-image: url("assets/intro-poster-portrait.jpg"); } }
+        @media (max-aspect-ratio: 9/10) { html.intro-on .intro { background-image: url("assets/intro-poster-tall.jpg"); } }
+        /* phones narrower than the 5:8 film: the whole picture, its edges fading into the white page */
+        @media (max-aspect-ratio: 5/8) { html.intro-on .intro { background-size: contain; } }
         .intro.active.is-leaving { background-color: rgba(255, 255, 255, 0); pointer-events: none; }
-        .intro video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; transition: opacity .5s ease; }
-        .intro-phone { position: fixed; left: 0; top: 0; width: 100px; height: auto; transform-origin: 0 0; opacity: 0; pointer-events: none; will-change: transform, opacity; }
-        .intro-skip {
+        .intro video { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; transition: opacity .5s ease; }
+        /* the phone of the last frame waits under the film (z-index 0), already in place */
+        .intro-phone { position: fixed; z-index: 0; left: 0; top: 0; width: 100px; height: auto; transform-origin: 0 0; opacity: 0; pointer-events: none; will-change: transform, opacity; }
+        .intro-skip, .intro-sound {
             position: absolute; z-index: 2; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
             display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
             font: 500 0.9rem/1 Inter, sans-serif; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent;
             background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(31, 42, 34, 0.14); border-radius: 999px; padding: 0 16px 0 18px;
             box-shadow: 0 4px 18px rgba(31, 42, 34, 0.08);
             backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: opacity .3s, background .2s;
-            animation: skipIn .6s .5s ease both;
+            animation: skipIn .6s .5s ease backwards;   /* not "both": once in, a plain opacity can fade it out */
         }
-        .intro-skip svg { width: 16px; height: 16px; }
-        .intro-skip:hover { background: #fff; }
-        .intro-skip:focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; }
+        .intro-skip svg, .intro-sound svg { width: 16px; height: 16px; flex: none; }
+        .intro-skip:hover, .intro-sound:hover { background: #fff; }
+        .intro-skip:focus-visible, .intro-sound:focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; }
         @keyframes skipIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-        .intro.is-leaving .intro-skip { animation: none; opacity: 0; }
+        .intro.is-leaving .intro-skip, .intro.is-leaving .intro-sound { opacity: 0; }
+        /* sound: browsers only allow a film to start with sound once the visitor has interacted with the site,
+           so it usually starts muted and this button turns the music on */
+        .intro-sound { display: none; right: auto; left: max(20px, env(safe-area-inset-left)); padding: 0 18px 0 15px; animation-delay: .15s; }
+        .intro.has-sound .intro-sound { display: inline-flex; }
+        .intro-sound .on, .intro-sound.is-on .off { display: none; }
+        .intro-sound.is-on .on { display: inline; }
+        .intro-sound:not(.is-on) { color: var(--sage-d); border-color: rgba(63, 91, 64, 0.35); }
         html.intro-on, html.intro-on body { overflow: hidden; }
         html.intro-on nav, html.intro-on .hero .wrap > div > *, html.intro-on .demo-video { opacity: 0; }
         .demo-video { transition: opacity .45s ease; }
@@ -305,8 +315,9 @@
 <body>
 
 <div class="intro" id="intro" hidden>
-    <video id="intro-video" muted playsinline preload="auto" aria-hidden="true"></video>
+    <video id="intro-video" playsinline preload="auto" aria-hidden="true"></video>
     <img class="intro-phone" id="intro-phone" src="assets/intro-phone.webp" alt="" width="600" height="1248" decoding="async">
+    <button class="intro-sound" id="intro-sound" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6v4h2.5l3.5 3V3L5 6z" fill="currentColor" stroke-width="1.2"/><path class="on" d="M10.8 5.6a3.4 3.4 0 0 1 0 4.8M12.6 3.8a6 6 0 0 1 0 8.4"/><path class="off" d="M11 6l3.5 4M14.5 6L11 10"/></svg><span class="off">Activer le son</span><span class="on">Couper le son</span></button>
     <button class="intro-skip" id="intro-skip" type="button">Passer l'intro<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l4 4-4 4M9 4l4 4-4 4"/></svg></button>
 </div>
 
@@ -357,9 +368,11 @@
 
 <!-- right after the hero, so the film starts loading before the rest of the page and willow.js -->
 <script>
-    // Intro film. The last image is the phone, centred on white; an <img> of that same phone takes over
-    // on top of the video and flies into the hero video (to where its own phone sits at 3.7 s),
-    // while the white fades away and the page appears. Scrolling, a key or "Passer" skips it.
+    // Intro film. Its last image is the phone, centred on white. An <img> of that same phone waits
+    // underneath the film, exactly in place; just before the film ends we stop it on that still frame
+    // and hide it, so the image is simply uncovered (no cross-fade over the video, no poster coming
+    // back at the end, nothing left to decode). Then the image flies into the hero video (computers)
+    // or steps back while the page rises (phones). Scrolling, a key or "Passer" skips it.
     (function () {
         var root = document.documentElement;
         if (!root.classList.contains("intro-on")) return;
@@ -367,12 +380,18 @@
         var video = document.getElementById("intro-video");
         var phone = document.getElementById("intro-phone");
         var skipBtn = document.getElementById("intro-skip");
+        var soundBtn = document.getElementById("intro-sound");
         var demo = document.querySelector(".demo-video");
         var nav = document.querySelector("nav");
-        var portrait = innerWidth / innerHeight < 0.9;
+        var ratio = innerWidth / innerHeight;
+        var tall = ratio < 0.9;                       // phones and upright tablets: the 5:8 cut
+        // screens narrower than the 5:8 cut show its whole width; its top and bottom already fade into white
+        var FIT = tall && ratio < 0.625 ? "contain" : "cover";
+        var SIZE = tall ? { w: 600, h: 960 } : { w: 1280, h: 720 };
         // where the phone is in the film's last image (fractions of the frame), and in the hero video
-        var END_PHONE = { cx: portrait ? 0.4988 : 0.5, cy: 0.5, h: 0.7778 };
+        var END_PHONE = tall ? { cx: 0.4989, cy: 0.5, h: 0.7778 } : { cx: 0.5004, cy: 0.5, h: 0.7778 };
         var DEMO_T = 3.7, DEMO_PHONE = { x: 0.257, y: 0.181, w: 0.486 };
+        var END_EARLY = 0.12;                         // s; the film's last third of a second is a still frame
         var state = "playing";
 
         try { localStorage.setItem("saule-intro", "1"); } catch (e) {}
@@ -380,18 +399,24 @@
         window.scrollTo(0, 0);
         intro.hidden = false;
         intro.classList.add("active");
-        if (phone.decode) phone.decode().catch(function () {});
+        video.style.objectFit = FIT;
 
-        // hold the hero video on the frame where its phone stands, until our phone lands on it
+        // Computers: the hero video sits beside the title, so our phone will land on its phone.
+        // Phones: it is further down the page; leave it alone so it does not compete with the film for the network.
+        var dr = demo && demo.getBoundingClientRect();
+        var flyToDemo = !!(dr && dr.width > 0 && dr.top < innerHeight * 0.75 && phone.animate);
         function holdDemo() { if (state !== "done") demo.pause(); }
         if (demo) {
             demo.removeAttribute("autoplay");
-            demo.preload = "auto";
             demo.style.opacity = 0;
             demo.pause();
             demo.addEventListener("play", holdDemo);
-            var seek = function () { try { demo.currentTime = DEMO_T; } catch (e) {} };
-            if (demo.readyState >= 1) seek(); else demo.addEventListener("loadedmetadata", seek, { once: true });
+            if (flyToDemo) {
+                // hold it on the frame where its phone stands, until ours lands on it
+                demo.preload = "auto";
+                var seek = function () { try { demo.currentTime = DEMO_T; } catch (e) {} };
+                if (demo.readyState >= 1) seek(); else demo.addEventListener("loadedmetadata", seek, { once: true });
+            }
         }
         function startDemo(fromStart) {
             if (!demo) return;
@@ -401,11 +426,32 @@
             var p = demo.play(); if (p && p.catch) p.catch(function () {});
         }
 
-        var base = portrait ? "assets/intro-portrait" : "assets/intro-720";
-        video.poster = portrait ? "assets/intro-poster-portrait.jpg" : "assets/intro-poster.jpg";
-        video.muted = true; video.defaultMuted = true;          // required for autoplay on iPhone and Android
-        // H.264 first: decoded in hardware on every phone (iPhone, Huawei, Samsung…), WebM only as a fallback
+        var base = tall ? "assets/intro-tall" : "assets/intro-720";
+        video.poster = tall ? "assets/intro-poster-tall.jpg" : "assets/intro-poster.jpg";
+        // H.264 first: decoded in hardware on every phone (iPhone, Xiaomi, Huawei…), WebM only as a fallback
         video.src = base + (video.canPlayType('video/mp4; codecs="avc1.640028"') ? ".mp4" : ".webm");
+
+        // the phone image, under the film, exactly where the phone of the last frame will be
+        function endRect() {
+            var b = video.getBoundingClientRect();
+            var vw = video.videoWidth || SIZE.w, vh = video.videoHeight || SIZE.h;
+            var s = FIT === "contain" ? Math.min(b.width / vw, b.height / vh) : Math.max(b.width / vw, b.height / vh);
+            var dw = vw * s, dh = vh * s, ox = b.left + (b.width - dw) / 2, oy = b.top + (b.height - dh) / 2;
+            var h = END_PHONE.h * dh, w = h * 600 / 1248;
+            return { x: ox + END_PHONE.cx * dw - w / 2, y: oy + END_PHONE.cy * dh - h / 2, w: w };
+        }
+        var at = null;
+        function placePhone() {
+            at = endRect();
+            phone.style.width = at.w + "px";
+            phone.style.transform = "translate(" + at.x + "px," + at.y + "px)";
+            phone.style.opacity = 1;
+        }
+        placePhone();
+        video.addEventListener("loadedmetadata", placePhone);
+        function onResize() { if (state === "playing") placePhone(); }
+        addEventListener("resize", onResize);
+        if (phone.decode) phone.decode().catch(function () {});
 
         function reveal(delay) {
             intro.classList.add("is-leaving");
@@ -423,83 +469,132 @@
             removeListeners();
             if (intro.parentNode) intro.parentNode.removeChild(intro);
         }
+        // the music fades out instead of being cut (iPhones ignore volume changes: it then just stops)
+        function fadeOut(ms) {
+            if (video.muted || video.paused) { video.pause(); return; }
+            var v0 = video.volume, t0 = 0;
+            requestAnimationFrame(function step(now) {
+                if (!t0) t0 = now;
+                var k = Math.min(1, (now - t0) / ms);
+                try { video.volume = v0 * (1 - k); } catch (e) {}
+                if (k < 1) requestAnimationFrame(step); else video.pause();
+            });
+        }
         function skip() {
             if (state !== "playing") return;
             state = "leaving";
-            video.pause();
+            fadeOut(450);
+            phone.style.visibility = "hidden";
             video.style.opacity = 0;
             reveal();
             startDemo(true);
             setTimeout(cleanup, 700);
         }
-        function endRect() {
-            var vw = video.videoWidth || (portrait ? 540 : 1280), vh = video.videoHeight || (portrait ? 960 : 720);
-            var s = Math.max(innerWidth / vw, innerHeight / vh);
-            var dw = vw * s, dh = vh * s, ox = (innerWidth - dw) / 2, oy = (innerHeight - dh) / 2;
-            var h = END_PHONE.h * dh, w = h * 600 / 1248;
-            return { x: ox + END_PHONE.cx * dw - w / 2, y: oy + END_PHONE.cy * dh - h / 2, w: w };
-        }
         function handoff() {
             if (state !== "playing") return;
             state = "leaving";
-            if (demo) { try { demo.currentTime = DEMO_T; } catch (e) {} }   // ready long before the phone lands
-            var a = endRect();
-            var from = "translate(" + a.x + "px," + a.y + "px) scale(1)";
-            phone.style.width = a.w + "px";
-            phone.style.transform = from;
-            // the same phone as the video's last frame, sharper: cross-fade the two in place (no blank frame)
-            phone.style.opacity = 1;
-            if (phone.animate) phone.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "linear" });
-            setTimeout(go, 230);
-            function go() {
-                video.style.transition = "none";
-                video.style.opacity = 0;
-                var r = demo && demo.getBoundingClientRect();
-                var landable = r && r.width > 0 && r.top < innerHeight * 0.75 && r.bottom > 0 && !!phone.animate;
-                // on phones the text waits for the phone to be almost gone, so the two never overlap
-                reveal(landable ? 0.25 : 0.38);
-                if (landable) {
-                    var w1 = DEMO_PHONE.w * r.width;
-                    var to = "translate(" + (r.left + DEMO_PHONE.x * r.width) + "px," + (r.top + DEMO_PHONE.y * r.height) + "px) scale(" + (w1 / a.w) + ")";
-                    var fly = phone.animate([{ transform: from }, { transform: to }],
-                        { duration: 1200, easing: "cubic-bezier(.6, 0, .25, 1)", fill: "forwards" });
-                    fly.onfinish = function () {
-                        startDemo(false);                  // its phone is right under ours
-                        phone.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).onfinish = cleanup;
-                    };
-                } else {
-                    // phones: the hero video is further down the page; the phone steps back and fades out,
-                    // then the page rises in its place
-                    var k = 0.9, ph = a.w * 1248 / 600;
-                    var out = phone.animate ? phone.animate([{ transform: from, opacity: 1 },
-                        { transform: "translate(" + (a.x + a.w * (1 - k) / 2) + "px," + (a.y + ph * (1 - k) / 2) + "px) scale(" + k + ")", opacity: 0 }],
-                        { duration: 460, easing: "cubic-bezier(.4, 0, .7, 1)", fill: "forwards" }) : null;
-                    startDemo(true);
-                    if (out) out.onfinish = function () { setTimeout(cleanup, 500); }; else setTimeout(cleanup, 900);
-                }
+            // the film keeps running, hidden, so its music ends on its own fade (0.12 s later)
+            placePhone();
+            var a = at, from = "translate(" + a.x + "px," + a.y + "px) scale(1)";
+            video.style.transition = "none";
+            video.style.visibility = "hidden";        // uncovers the identical phone image, in the same frame
+            var r = demo && demo.getBoundingClientRect();
+            var landable = r && r.width > 0 && r.top < innerHeight * 0.75 && r.bottom > 0 && !!phone.animate;
+            // on phones the text waits for the phone to be almost gone, so the two never overlap
+            reveal(landable ? 0.25 : 0.42);
+            if (landable) {
+                if (!flyToDemo) { try { demo.currentTime = DEMO_T; } catch (e) {} }
+                var w1 = DEMO_PHONE.w * r.width;
+                var to = "translate(" + (r.left + DEMO_PHONE.x * r.width) + "px," + (r.top + DEMO_PHONE.y * r.height) + "px) scale(" + (w1 / a.w) + ")";
+                var fly = phone.animate([{ transform: from }, { transform: to }],
+                    { duration: 1200, easing: "cubic-bezier(.6, 0, .25, 1)", fill: "forwards" });
+                fly.onfinish = function () {
+                    startDemo(false);                  // its phone is right under ours
+                    phone.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).onfinish = cleanup;
+                };
+            } else {
+                // phones: the hero video is further down the page; the phone steps back and fades out,
+                // then the page rises in its place
+                var k = 0.9, ph = a.w * 1248 / 600;
+                var out = phone.animate ? phone.animate([{ transform: from, opacity: 1 },
+                    { transform: "translate(" + (a.x + a.w * (1 - k) / 2) + "px," + (a.y + ph * (1 - k) / 2) + "px) scale(" + k + ")", opacity: 0 }],
+                    { duration: 480, delay: 60, easing: "cubic-bezier(.4, 0, .7, 1)", fill: "forwards" }) : null;
+                startDemo(true);
+                if (out) out.onfinish = function () { setTimeout(cleanup, 500); }; else setTimeout(cleanup, 900);
             }
         }
 
+        // stop on the last (still) frame ourselves rather than letting the film reach its end:
+        // some phone browsers show the poster or a blank frame once a video has ended
+        function watchEnd(now, meta) {
+            if (state !== "playing") return;
+            var d = video.duration, t = meta && meta.mediaTime != null ? meta.mediaTime : video.currentTime;
+            if (d && isFinite(d) && t >= d - END_EARLY) { handoff(); return; }
+            nextCheck();
+        }
+        function nextCheck() {
+            if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(watchEnd);
+            else requestAnimationFrame(function () { watchEnd(); });
+        }
+
         var keys = { " ": 1, Escape: 1, Enter: 1, ArrowDown: 1, PageDown: 1, End: 1 };
-        function onKey(e) { if (keys[e.key]) { e.preventDefault(); skip(); } }
+        function onKey(e) {
+            if (e.target && e.target.closest && e.target.closest("button")) return;   // Enter/Space on a button press it
+            if (keys[e.key]) { e.preventDefault(); skip(); }
+        }
         function onWheel(e) { if (e.deltaY > 0) skip(); }
+        // a real swipe up skips; a tap (even a slightly shaky one, e.g. on the sound button) does not
+        var touchY = null;
+        function onTouchStart(e) { touchY = e.touches[0].clientY; }
+        function onTouchMove(e) { if (touchY !== null && touchY - e.touches[0].clientY > 40) skip(); }
         function removeListeners() {
-            removeEventListener("wheel", onWheel); removeEventListener("touchmove", skip); removeEventListener("keydown", onKey);
+            removeEventListener("wheel", onWheel); removeEventListener("touchstart", onTouchStart);
+            removeEventListener("touchmove", onTouchMove); removeEventListener("keydown", onKey);
+            removeEventListener("resize", onResize);
         }
         addEventListener("wheel", onWheel, { passive: true });
-        addEventListener("touchmove", skip, { passive: true });
+        addEventListener("touchstart", onTouchStart, { passive: true });
+        addEventListener("touchmove", onTouchMove, { passive: true });
         addEventListener("keydown", onKey);
         skipBtn.addEventListener("click", skip);
 
-        video.addEventListener("ended", handoff);
+        // Sound. We try to start with the music; browsers refuse until the visitor has interacted with the
+        // site (first visit, iPhone…), and then the film starts muted with an "Activer le son" button.
+        function showSound() {
+            intro.classList.add("has-sound");
+            soundBtn.classList.toggle("is-on", !video.muted);
+            soundBtn.setAttribute("aria-pressed", String(!video.muted));
+        }
+        soundBtn.addEventListener("click", function () {
+            if (state !== "playing") return;
+            video.muted = !video.muted;
+            if (!video.muted) { video.volume = 1; if (video.paused) video.play().catch(function () {}); }
+            showSound();
+        });
+
+        video.addEventListener("ended", handoff);      // backup, if the end was not caught just before
         video.addEventListener("error", skip);
         var started = false, stall = 0;
-        video.addEventListener("playing", function () { started = true; clearTimeout(stall); });
+        video.addEventListener("playing", function () {
+            clearTimeout(stall);
+            if (started) return;
+            started = true;
+            video.removeAttribute("poster");          // never let the first image come back
+            nextCheck();
+        });
         // stuck mid-film on a weak network for more than 5 s: go to the site
         video.addEventListener("waiting", function () { clearTimeout(stall); stall = setTimeout(skip, 5000); });
         video.addEventListener("timeupdate", function () { if (!video.paused) clearTimeout(stall); });
+        function playMuted() {
+            video.muted = true;
+            var q = video.play();
+            if (q && q.then) q.then(showSound, skip);   // even muted it is refused (e.g. iPhone in Low Power Mode): straight to the site
+            else showSound();
+        }
+        video.muted = false;
         var p = video.play();
-        if (p && p.catch) p.catch(skip);   // autoplay refused (e.g. iPhone in Low Power Mode): straight to the site
+        if (p && p.then) p.then(showSound, function () { if (state === "playing") playMuted(); });
+        else playMuted();
         // slow network: don't keep people waiting. Counted only while the tab is visible, because
         // a page opened in a background tab does not start its video until it is shown.
         function armStartTimer() { setTimeout(function () { if (!started) skip(); }, 4500); }
