@@ -242,7 +242,8 @@
     let last = 0;
     function loop(now) {
         requestAnimationFrame(loop);
-        if (document.hidden || now - last < 33) return;
+        // nothing to draw while the intro film covers the page: the phone keeps all its power for the video
+        if (document.hidden || now - last < 33 || document.documentElement.classList.contains("intro-on")) return;
         const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
         last = now;
         frame(now / 1000, dt);
